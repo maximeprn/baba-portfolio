@@ -117,17 +117,16 @@ async function buildProjectDoc(project, index, total, orderRank) {
   if (Array.isArray(project.preview?.photos)) {
     doc.previewPhotoIndices = project.preview.photos;
   }
-  // Mobile preview fallback (controls the featured-card collapse below
-  // `mobileBreakpoint`). The original 5 featured projects used pattern 10
-  // (single full-bleed) with mobileBreakpoint 1349, maxHeight 60vh.
+  // Mobile preview fallback (controls the featured-card collapse below the
+  // SITE-WIDE breakpoint — siteSettings.photoPreviewMobileBreakpoint,
+  // default 1349). The original 5 featured projects used pattern 10
+  // (single full-bleed) with maxHeight 60vh. The per-project
+  // previewMobileBreakpoint was retired 2026-06-12 and is no longer written.
   if (project.preview?.mobilePattern != null) {
     doc.previewMobilePattern = project.preview.mobilePattern;
   }
   if (Array.isArray(project.preview?.mobilePhotos)) {
     doc.previewMobilePhotoIndices = project.preview.mobilePhotos;
-  }
-  if (project.preview?.mobileBreakpoint != null) {
-    doc.previewMobileBreakpoint = project.preview.mobileBreakpoint;
   }
   if (project.preview?.aspectRatio) {
     doc.previewAspectRatio = project.preview.aspectRatio;

@@ -12,11 +12,15 @@
  *   project.preview.maxHeight    → optional CSS max-height cap (e.g. '60vh')
  *   project.preview.mobilePattern→ optional pattern index used below the breakpoint
  *   project.preview.mobilePhotos → matching photos array for the mobile pattern
- *   project.preview.mobileBreakpoint → max-width in px below which the mobile
- *                                       overrides apply (default 767)
+ *
+ * The breakpoint below which the mobile overrides apply is SITE-WIDE:
+ * siteSettings.photoPreviewMobileBreakpoint (default 1349). It moved out of
+ * the per-project data on 2026-06-12 — any leftover
+ * project.preview.mobileBreakpoint is ignored.
  */
 
 import { useEffect, useState } from 'react';
+import { siteSettings } from '../../sanity/loader';
 // Slot geometry lives in previewPatterns.js — shared with the Sanity schema
 // (sanity/schemas/photoProject.js) for dropdown labels + slot-count
 // validation. Re-exported below so existing imports keep working.
@@ -24,10 +28,10 @@ import { PATTERNS } from './previewPatterns';
 
 function PhotoCardPreview({ project, onClick }) {
   // Mobile fallback: a project's preview can declare `mobilePattern` +
-  // `mobilePhotos` to swap to a simpler layout below `mobileBreakpoint`
-  // (e.g. one full-bleed image instead of two side-by-side miniatures).
-  // Default breakpoint is 767px (Tailwind md −1).
-  const breakpoint = project.preview?.mobileBreakpoint ?? 767;
+  // `mobilePhotos` to swap to a simpler layout below the SITE-WIDE
+  // breakpoint (Site settings → Display; default 1349 so the side-by-side
+  // comparisons collapse on tablets too).
+  const breakpoint = siteSettings.photoPreviewMobileBreakpoint ?? 1349;
   const mediaQuery = `(max-width: ${breakpoint}px)`;
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia(mediaQuery).matches,

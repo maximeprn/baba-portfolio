@@ -69,7 +69,6 @@ const QUERY = `{
     previewPhotoIndices,
     previewMobilePattern,
     previewMobilePhotoIndices,
-    previewMobileBreakpoint,
     previewAspectRatio,
     previewMaxHeight,
     "photos": photos[]{
@@ -134,8 +133,10 @@ function flattenPhotoProject(project) {
       pattern: project.previewPattern,
       photos: project.previewPhotoIndices,
     };
-    // Mobile fallback: at viewport widths below `mobileBreakpoint`,
-    // PhotoCardPreview swaps to the mobile pattern + photos.
+    // Mobile fallback: below the SITE-WIDE breakpoint
+    // (siteSettings.photoPreviewMobileBreakpoint), PhotoCardPreview swaps to
+    // the mobile pattern + photos. The retired per-project
+    // previewMobileBreakpoint is no longer projected (2026-06-12).
     if (
       typeof project.previewMobilePattern === 'number' &&
       Array.isArray(project.previewMobilePhotoIndices) &&
@@ -143,9 +144,6 @@ function flattenPhotoProject(project) {
     ) {
       preview.mobilePattern = project.previewMobilePattern;
       preview.mobilePhotos = project.previewMobilePhotoIndices;
-    }
-    if (typeof project.previewMobileBreakpoint === 'number') {
-      preview.mobileBreakpoint = project.previewMobileBreakpoint;
     }
     if (project.previewAspectRatio) preview.aspectRatio = project.previewAspectRatio;
     if (project.previewMaxHeight) preview.maxHeight = project.previewMaxHeight;

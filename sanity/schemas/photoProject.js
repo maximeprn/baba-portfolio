@@ -1,6 +1,7 @@
 import { defineType, defineField } from 'sanity';
 import { orderRankField } from '@sanity/orderable-document-list';
 import { PATTERNS } from '../../src/components/photos/previewPatterns';
+import PreviewIndicesInput from '../components/PreviewIndicesInput';
 
 /**
  * Photo project — a single shoot or campaign Basile wants to showcase on
@@ -189,12 +190,17 @@ export const photoProject = defineType({
     }),
     defineField({
       name: 'previewPhotoIndices',
-      title: 'Preview photos (indices)',
+      title: 'Preview photos',
       description:
-        'Which photos appear in the compact card collage, by position in the photos list above (the first photo is 0).',
+        'One slot per photo in the chosen pattern — click a slot in the miniature, then click a photo to fill it. The slot count always matches the pattern (switching patterns adapts it automatically).',
       type: 'array',
       of: [{ type: 'number' }],
       group: 'layout',
+      // Slot-count-driven editor — makes a pattern/indices mismatch
+      // impossible to author. The validation below stays as the safety net
+      // (e.g. docs edited outside this input).
+      components: { input: PreviewIndicesInput },
+      options: { patternField: 'previewPattern' },
       validation: (Rule) =>
         Rule.custom(indicesMatchPattern('previewPattern', 'Preview pattern')),
     }),
@@ -202,36 +208,41 @@ export const photoProject = defineType({
       name: 'previewMobilePattern',
       title: 'Mobile preview pattern',
       description:
-        'When the viewport is below "Mobile breakpoint", swap the desktop preview pattern for this one. Typical use: pattern 10 (single full-bleed) so featured cards collapse from a side-by-side comparison to one photo on narrow screens.',
+        'On narrow screens (below the site-wide breakpoint in Site settings → Display), swap the desktop preview pattern for this one. Default (pattern 10, single full-bleed) matches every featured project: the side-by-side comparison collapses to one photo.',
       type: 'number',
       group: 'layout',
       options: { list: PATTERN_OPTIONS },
+      initialValue: 10,
       validation: (Rule) => [
         Rule.min(0).max(PATTERNS.length - 1).integer(),
         Rule.custom(
-          patternNeedsIndices('previewMobilePhotoIndices', 'Mobile preview photos (indices)'),
+          patternNeedsIndices('previewMobilePhotoIndices', 'Mobile preview photos'),
         ).warning(),
       ],
     }),
     defineField({
       name: 'previewMobilePhotoIndices',
-      title: 'Mobile preview photos (indices)',
+      title: 'Mobile preview photos',
       description:
-        'Photo numbers used when the mobile pattern is active (the first photo is 0).',
+        'Same slot editor as above, for the mobile pattern (usually pattern 10 — a single slot).',
       type: 'array',
       of: [{ type: 'number' }],
       group: 'layout',
+      components: { input: PreviewIndicesInput },
+      options: { patternField: 'previewMobilePattern' },
+      initialValue: [0],
       validation: (Rule) =>
         Rule.custom(indicesMatchPattern('previewMobilePattern', 'Mobile preview pattern')),
     }),
+    // Retired (2026-06-12): the mobile breakpoint is a SITE-WIDE setting now
+    // (siteSettings.photoPreviewMobileBreakpoint, default 1349) — one value
+    // for every card instead of a per-project knob. Kept hidden so older
+    // documents don't show "unknown field" warnings; the renderer ignores it.
     defineField({
       name: 'previewMobileBreakpoint',
-      title: 'Mobile breakpoint (px)',
-      description:
-        'Max-width below which the mobile pattern + mobile photos apply. The featured side-by-side comparison was originally set to 1349 so it collapsed on tablets too.',
       type: 'number',
       group: 'layout',
-      validation: (Rule) => Rule.min(0).integer(),
+      hidden: true,
     }),
     defineField({
       name: 'previewAspectRatio',

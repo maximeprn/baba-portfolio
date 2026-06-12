@@ -146,6 +146,22 @@ fetcher semantics agree on all 17 film docs, and surfaced that 15 docs carry
 orphaned pre-CMS `featured` booleans — the reason for collapsed-first
 precedence.
 
+**Follow-up (same day, after a real-world M1 catch):** Maxime switched
+Adidas to pattern 11 and the stale 3-entry indices array blocked Publish —
+the guardrail worked but the mismatch was still *authorable*. Shipped
+`PreviewIndicesInput` (sanity/components/): the indices fields now render a
+miniature of the chosen pattern — one clickable slot per photo at its real
+geometry, filled from a thumbnail strip — and the stored array is
+auto-normalized to exactly the slot count (pattern change truncates/pads;
+clearing the pattern unsets the indices). Mismatch now unauthorable;
+validation retained as backstop. Also set mobile-preview defaults for new
+projects: pattern `10`, photos `[0]` (the featured-card convention). The
+mobile breakpoint moved OUT of the per-project Layout tab entirely —
+site-wide `siteSettings.photoPreviewMobileBreakpoint` (Display group,
+default 1349); the per-project field is retired-hidden, the fetcher stops
+projecting it, and PhotoCardPreview reads the global (old per-project
+values become inert).
+
 **Pending (user-side):**
 1. `npm run cms:migrate-film-featured` — phase 1 (blocked for the agent by the
    production-write permission gate; needs `SANITY_WRITE_TOKEN`). Safe before

@@ -181,6 +181,16 @@ export const siteSettings = defineType({
       initialValue: true,
       group: 'display',
     }),
+    defineField({
+      name: 'photoPreviewMobileBreakpoint',
+      title: 'Photo preview mobile breakpoint (px)',
+      description:
+        'Site-wide: below this viewport width, featured photo cards swap their collage for the mobile pattern (usually one full-bleed photo). 1349 makes the side-by-side comparisons collapse on tablets too. Moved here from the per-project Layout tab (2026-06-12).',
+      type: 'number',
+      initialValue: 1349,
+      validation: (Rule) => Rule.positive().integer(),
+      group: 'display',
+    }),
 
     // -------------------- Footer --------------------
     defineField({

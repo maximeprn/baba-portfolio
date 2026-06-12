@@ -104,11 +104,11 @@ Fields are grouped into two tabs:
 
 | Field | Type | Notes |
 |---|---|---|
-| `previewPattern` | number (0–15) | Layout index into `PhotoCardPreview.PATTERNS`. The pattern's slot count must equal `previewPhotoIndices.length`. |
-| `previewPhotoIndices` | array<number> | Which photos (by index into the `photos` array) appear in the compact-card collage. |
-| `previewMobilePattern` | number (0–15) | Pattern to use below `previewMobileBreakpoint`. Typical: `10` (single full-bleed slot) so featured cards collapse to one photo on narrow screens. |
-| `previewMobilePhotoIndices` | array<number> | Photo indices for the mobile pattern. |
-| `previewMobileBreakpoint` | number (px) | Max-width below which the mobile pattern applies. The original 5 featured projects used `1349` so the side-by-side comparison collapsed on tablets too. |
+| `previewPattern` | number (0–15) | Named-preset dropdown over the shared pattern table (`src/components/photos/previewPatterns.js`). The pattern's slot count must equal `previewPhotoIndices.length` — enforced twice: the slot editor (below) makes a mismatch unauthorable, and schema validation backstops docs edited outside it. |
+| `previewPhotoIndices` | array<number> | Edited via `PreviewIndicesInput` (sanity/components/): a miniature of the chosen pattern with one clickable slot per photo + a thumbnail strip. Auto-normalized to exactly the slot count — switching pattern 6 → 11 truncates `[0,3,5]` → `[0,3]`; clearing the pattern unsets the indices. |
+| `previewMobilePattern` | number (0–15) | Pattern to use below the **site-wide** breakpoint (`siteSettings.photoPreviewMobileBreakpoint`, default 1349). **Default for new docs: `10`** (single full-bleed slot) so featured cards collapse to one photo on narrow screens. |
+| `previewMobilePhotoIndices` | array<number> | Photo indices for the mobile pattern, same slot editor. **Default: `[0]`.** |
+| `previewMobileBreakpoint` | number (px) | **Retired 2026-06-12** — replaced by the site-wide `siteSettings.photoPreviewMobileBreakpoint` (Display group, default 1349). Kept hidden in the schema so older docs don't orphan-warn; fetcher no longer projects it, renderer ignores it. |
 | `previewAspectRatio` | string | Optional CSS aspect-ratio override (e.g. `"5 / 4"`). Leave blank to derive from the lead photo + biggest slot. |
 | `previewMaxHeight` | string | Optional CSS max-height cap (e.g. `"60vh"`). |
 

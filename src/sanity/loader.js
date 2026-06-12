@@ -46,6 +46,9 @@ const FALLBACK_SITE_SETTINGS = {
   //                                   false = hover the title text only.
   featuredTitleHoverEffect: 'invert',
   featuredTitleHoverWholeSection: true,
+  // Site-wide: viewport width below which featured photo cards swap to
+  // their mobile preview pattern (moved out of per-project data 2026-06-12).
+  photoPreviewMobileBreakpoint: 1349,
 };
 
 // Safety-net content used only when cms.json has no heroOverlay. Positions

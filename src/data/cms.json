@@ -1543,10 +1543,14 @@
         }
       ],
       "preview": {
-        "pattern": 7,
+        "pattern": 12,
         "photos": [
           0,
           1
+        ],
+        "mobilePattern": 10,
+        "mobilePhotos": [
+          0
         ]
       }
     },
@@ -1593,11 +1597,14 @@
         }
       ],
       "preview": {
-        "pattern": 6,
+        "pattern": 11,
         "photos": [
           0,
-          3,
           5
+        ],
+        "mobilePattern": 10,
+        "mobilePhotos": [
+          0
         ]
       }
     },
@@ -1653,7 +1660,6 @@
         "mobilePhotos": [
           0
         ],
-        "mobileBreakpoint": 1349,
         "maxHeight": "60vh"
       }
     },
@@ -1709,7 +1715,6 @@
         "mobilePhotos": [
           0
         ],
-        "mobileBreakpoint": 1349,
         "maxHeight": "60vh"
       }
     },
@@ -2005,7 +2010,6 @@
         "mobilePhotos": [
           0
         ],
-        "mobileBreakpoint": 1349,
         "maxHeight": "60vh"
       }
     },
@@ -2438,7 +2442,6 @@
         "mobilePhotos": [
           0
         ],
-        "mobileBreakpoint": 1349,
         "maxHeight": "60vh"
       }
     },
@@ -2535,7 +2538,6 @@
         "mobilePhotos": [
           0
         ],
-        "mobileBreakpoint": 1349,
         "maxHeight": "60vh"
       }
     },
@@ -2651,5 +2653,5 @@
     "socialTwitter": null,
     "socialVimeo": "https://vimeo.com/user37669788"
   },
-  "_fetchedAt": "2026-06-12T14:36:45.730Z"
+  "_fetchedAt": "2026-06-12T14:55:43.745Z"
 }

@@ -31,3 +31,4 @@
 - **Tile clicks are inert** until the project page (S8). The fixed bars, loader, reel, switch and Index are later specs.
 - S4 and S5 are one commit: the title copies live inside the tiles, so the two don't split cleanly.
 - Advisor consulted before building. Test note: `/photos` has its own smooth scroll that takes the wheel on desktop, so the leave-the-wall test compares against a fresh `/photos` load.
+- Second advisor consult before the pause: clip fade now waits for the video's `playing` event, clips stop only when the tile leaves the drawn band (no restart from cursor drift), and browsers without HLS don't use up a play slot. Black frames seen in photo tiles are inside the image files (checked on the CDN).

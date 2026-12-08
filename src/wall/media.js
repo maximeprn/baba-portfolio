@@ -35,8 +35,12 @@ export function sizedImageUrl(src, cssWidth, dpr = 1) {
   return src;
 }
 
-/** Start a muted looping clip in `video`. Returns a function that stops it. */
-function startClip(video, streamUrl) {
+/**
+ * Start a muted looping clip in `video`. Calls `onPlaying` once frames are
+ * actually showing, so the poster is only covered by a moving picture.
+ * Returns a function that stops it, or null if this browser cannot play HLS.
+ */
+function startClip(video, streamUrl, onPlaying) {
   let hls = null;
   if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = streamUrl;
@@ -46,11 +50,13 @@ function startClip(video, streamUrl) {
     hls.loadSource(streamUrl);
     hls.attachMedia(video);
   } else {
-    return () => {};
+    return null;
   }
+  video.addEventListener('playing', onPlaying, { once: true });
   const play = video.play();
   if (play?.catch) play.catch(() => { /* autoplay refused: the poster stays */ });
   return () => {
+    video.removeEventListener('playing', onPlaying);
     video.pause();
     if (hls) hls.destroy();
     video.removeAttribute('src');
@@ -65,17 +71,28 @@ function startClip(video, streamUrl) {
 export function createMediaManager({ dpr = 1, reduceMotion = false } = {}) {
   let playing = 0;
 
-  function update(tile, near, onScreen) {
+  /**
+   * near: within about a screen (load the picture).
+   * onScreen: visible now (start the clip).
+   * drawn: still inside the drawn band around the screen. A clip only stops
+   * once its tile leaves that band, so the cursor drift nudging a tile past
+   * the edge does not restart it.
+   */
+  function update(tile, near, onScreen, drawn) {
     if (near && !tile.imgSet) {
       tile.imgSet = true;
       tile.img.src = sizedImageUrl(tile.data.src || tile.data.poster, tile.layoutW, dpr);
     }
-    if (!tile.video || reduceMotion || !tile.data.stream) return;
+    if (!tile.video || reduceMotion || !tile.data.stream || tile.clipUnsupported) return;
     if (onScreen && !tile.stopClip && playing < MAX_PLAYING) {
-      tile.stopClip = startClip(tile.video, tile.data.stream);
-      tile.el.classList.add('is-playing');
+      const stopClip = startClip(tile.video, tile.data.stream, () => tile.el.classList.add('is-playing'));
+      if (!stopClip) {
+        tile.clipUnsupported = true;
+        return;
+      }
+      tile.stopClip = stopClip;
       playing++;
-    } else if (!onScreen && tile.stopClip) {
+    } else if (!drawn && tile.stopClip) {
       stop(tile);
     }
   }

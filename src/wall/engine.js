@@ -53,7 +53,7 @@ function buildTile(p, pi, t, ti, title) {
     el, img, video, copy, data: t, project: p, pi, ti,
     lx: 0, ly: 0, lw: 10, lh: 10, layoutW: 10,
     wt: WEIGHT_FAR, hs: 1, hz: false, copyOn: false, hidden: false,
-    sw: '', sh: '', st: '', imgSet: false, stopClip: null,
+    sw: '', sh: '', st: '', imgSet: false, stopClip: null, clipUnsupported: false,
   };
 }
 
@@ -186,8 +186,8 @@ export function createWall(stage, projects, { reduceMotion = false, canHover = f
     const { vh, vw } = S;
     const onScreen = p.y + tl.lh > 0 && p.y < vh && p.x + tl.lw > 0 && p.x < vw;
     const near = p.y + tl.lh > -vh && p.y < 2 * vh;
-    media.update(tl, near, onScreen);
     const drawn = p.y + tl.lh > -150 && p.y < vh + 150;
+    media.update(tl, near, onScreen, drawn);
     hide(tl, !drawn);
     if (!drawn) return;
     const r = applyHover(tl, p.x, p.y, dt);

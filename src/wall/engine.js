@@ -28,7 +28,10 @@ const EASE_LAYOUT = 0.14; // tiles moving to new places after a filter switch
 
 export function createWall(stage, content, opts = {}) {
   const { items, bio = [] } = content;
-  const { reduceMotion = false, canHover = false, onOpen = null, initial = {}, intro: playIntro = false, onIntroEnd = null } = opts;
+  const {
+    reduceMotion = false, canHover = false, onOpen = null, initial = {},
+    intro: playIntro = false, onIntroEnd = null, chrome = null,
+  } = opts;
   const title = createTitle(stage);
   const media = createMediaManager({ dpr: window.devicePixelRatio || 1, reduceMotion });
   const tiles = [];
@@ -52,6 +55,10 @@ export function createWall(stage, content, opts = {}) {
     getReelVideo: () => S.reel?.video || null,
   });
   const slideshow = createSlideshow({ reduceMotion });
+  // Bars and contact (S12), rendered by React into `chrome`; white copy clipped here.
+  if (chrome) stage.appendChild(chrome);
+  const barsOver = () => chrome?.querySelector('.wall-bars-over');
+  let barsClip = '';
   let intro = null; // the loader, while it runs (S2)
 
   function layout(snap) {
@@ -129,7 +136,8 @@ export function createWall(stage, content, opts = {}) {
     const opacity = r.opacity;
     r = motion.hover(tl, r, S, dt);
     writeTile(tl, r.x, r.y, r.w, r.h, opacity);
-    if (tl.on && onScreen) S.rects.push({ ...r, path: rectPath(r.x, r.y, r.w, r.h) });
+    // Only tiles you can actually see turn the bars and the bio white.
+    if (tl.on && onScreen && opacity > 0.5 && !tl.el.style.clipPath) S.rects.push({ ...r, path: rectPath(r.x, r.y, r.w, r.h) });
     const cross = tl.on && title.visible() && title.crosses(r.x, r.y, r.w, r.h);
     if (cross !== tl.copyOn) {
       tl.copyOn = cross;
@@ -157,7 +165,23 @@ export function createWall(stage, content, opts = {}) {
     S.rects = [];
     for (const tl of tiles) drawTile(tl, dt, magnet);
     hero.drawBio(S, S.rects, !introOn || intro.bioVisible(now));
+    clipBars();
     S.raf = requestAnimationFrame(frame);
+  }
+
+  /** White bars only over the tiles under the top and bottom bars. */
+  function clipBars() {
+    const over = barsOver();
+    if (!over) return;
+    const edgeTop = S.mobile ? 60 : 90;
+    const edgeBot = S.vh - (S.mobile ? 90 : 130);
+    let path = '';
+    for (const r of S.rects) if (r.y < edgeTop || r.y + r.h > edgeBot) path += r.path;
+    const clip = path ? `path('${path}')` : 'inset(50%)';
+    if (clip !== barsClip) {
+      barsClip = clip;
+      over.style.clipPath = clip;
+    }
   }
 
   /** Clicks: a project tile opens the project; the small reel reopens the hero. */
@@ -211,6 +235,7 @@ export function createWall(stage, content, opts = {}) {
     /** Switch All / Film / Photo; lands on that view's showreel. */
     setFilter(f) {
       if (f === S.filter) return;
+      intro?.end();
       S.filter = f;
       layout(false);
       S.scroll = S.target = 0;

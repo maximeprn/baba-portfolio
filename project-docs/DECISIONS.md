@@ -62,3 +62,12 @@
 - **Keys:** arrows step one photo; Escape closes the gallery only (handled in the capture phase so the page's own Escape does not also leave the project). Focus goes to Back on open and back to the clicked photo on close; the page behind is `inert` while open.
 - **Neighbours preloaded** so the cut does not wait for the next photo to download.
 - **Rejected:** a React-state version (one re-render per frame would stutter).
+
+## 2026-12-08 — S12 bars, S6 switch, S7 Index
+- **Bars:** Wall / Index top left, All / Film / Photo top right, phone and email bottom left (from `heroOverlay`). React draws them into a `display: contents` node that the engine places inside the stage, so the black copy sits under the tiles and the white copy over them; the engine clips the white copy to the visible tiles under each bar every frame. Only the black copy is focusable; both take clicks.
+- **Switch:** tiles ease to their new places, filtered-out tiles fade; a switch lands on that view's showreel (film reel for All/Film, photo reel for Photo). Kept in the saved state.
+- **Index:** a table of the current filter, sortable by Client and Year (no-year rows last), hover peek image with a mouse. The wall takes no input while it is open; Escape closes it.
+- **Conflict resolved — Index row click:** the wall mockup sent a row back to that project on the wall; the confirmed plan row says rows open the project. Followed the plan: a row opens the project page.
+- **Conflict resolved — top of the wall:** the mockup shows the bio (which already names Basile), not a separate name; kept the bio.
+- **Known gap:** while the showreel is open, a keyboard focus ring on a bar button sits under the reel (the white copy over it has no ring). Worth a look in review.
+- **Rejected:** bars outside the stage (they could not sit between tiles in the stacking order); saving the Index view in session state.

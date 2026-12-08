@@ -4,13 +4,15 @@
  *
  * React only mounts the stage; the wall itself is plain DOM driven by one
  * animation loop (src/wall/engine.js), because 127 tiles moved every frame
- * through React state would stutter.
+ * through React state would stutter. React does render what changes rarely:
+ * the bars (S12), the All / Film / Photo switch (S6) and the Index (S7).
  *
  * The loader (S2) plays on the first visit of a browser session.
  * `?skipIntro=1` opens the wall with the showreel closed and no loader
  * (used by the browser tests, and handy when working on the wall).
  */
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
@@ -18,16 +20,29 @@ import { projects, showreel, heroPhotos, heroOverlay } from '../sanity/loader';
 import { createWall } from '../wall/engine';
 import { buildWallContent } from '../wall/items';
 import { loadWallState, saveWallState, introPlayed, markIntroPlayed } from '../wall/state';
+import WallBars from '../wall/WallBars';
+import WallIndex from '../wall/WallIndex';
 import '../wall/wall.css';
+import '../wall/wall-bars.css';
 
 const CONTENT = buildWallContent({ projects, showreel, heroPhotos, heroOverlay });
 
-function skipIntroRequested() {
-  return new URLSearchParams(window.location.search).get('skipIntro') === '1';
+/** How this visit starts: decided once per mount. */
+function bootState() {
+  const skip = new URLSearchParams(window.location.search).get('skipIntro') === '1';
+  // Marked as played when it ends (not here: React's dev double mount
+  // would otherwise mark it before it ever runs).
+  const playIntro = !skip && !introPlayed();
+  const initial = skip ? { heroClosed: true } : playIntro ? {} : loadWallState();
+  return { skip, playIntro, initial };
 }
 
-export default function Wall() {
-  const stageRef = useRef(null);
+const morphState = (rect, src) => ({
+  morph: { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, src },
+});
+
+function useWallEngine(stageRef, chrome, boot) {
+  const wallRef = useRef(null);
   const navigate = useNavigate();
   // The wall is created once; it reaches the latest navigate through a ref.
   const navigateRef = useRef(navigate);
@@ -39,40 +54,58 @@ export default function Wall() {
     const html = document.documentElement;
     const prevOverflow = html.style.overflow;
     html.style.overflow = 'hidden';
-
-    const skip = skipIntroRequested();
-    // The loader plays once per browser session, on the first visit.
-    // Marked as played when it ends (not here: React's dev double mount
-    // would otherwise mark it before it ever runs).
-    const playIntro = !skip && !introPlayed();
-    const initial = skip ? { heroClosed: true } : playIntro ? {} : loadWallState();
-
     let wall = null;
     try {
       wall = createWall(stage, CONTENT, {
         reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         canHover: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
-        initial,
-        intro: playIntro,
+        initial: boot.initial,
+        intro: boot.playIntro,
         onIntroEnd: markIntroPlayed,
+        chrome,
         // A tile opens its project; the picture morphs into the page (S8).
-        onOpen: (item, rect, src) => navigateRef.current(item.url, {
-          state: { morph: { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, src } },
-        }),
+        onOpen: (item, rect, src) => navigateRef.current(item.url, { state: morphState(rect, src) }),
       });
-      // Exposed for the browser tests and for debugging in the console.
-      window.__wall = wall;
+      wallRef.current = wall;
+      window.__wall = wall; // for the browser tests and the console
     } catch (err) {
       console.error('[wall] failed to start', err);
     }
-
     return () => {
-      if (wall && !skip) saveWallState(wall.state());
+      if (wall && !boot.skip) saveWallState(wall.state());
       wall?.destroy();
+      wallRef.current = null;
       if (window.__wall === wall) delete window.__wall;
       html.style.overflow = prevOverflow;
     };
-  }, []);
+  }, [stageRef, chrome, boot]);
+
+  return wallRef;
+}
+
+export default function Wall() {
+  const stageRef = useRef(null);
+  const [boot] = useState(bootState);
+  // React draws the bars into this node; the engine puts it inside the stage.
+  const [chrome] = useState(() => Object.assign(document.createElement('div'), { className: 'wall-chrome' }));
+  const [view, setView] = useState('wall');
+  const [filter, setFilterState] = useState(boot.initial.filter || 'all');
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const wallRef = useWallEngine(stageRef, chrome, boot);
+
+  const onFilter = useCallback((f) => {
+    wallRef.current?.setFilter(f);
+    setFilterState(f);
+  }, [wallRef]);
+
+  // The wall takes no input while the Index is over it; Escape closes the Index.
+  useEffect(() => {
+    wallRef.current?.setInputEnabled(view === 'wall');
+    if (view !== 'index') return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setView('wall'); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [view, wallRef]);
 
   return (
     <>
@@ -80,7 +113,14 @@ export default function Wall() {
         <title>Basile Deschamps — Film &amp; Photography</title>
       </Helmet>
       <h1 className="wall-sr-only">Basile Deschamps — film and photography projects</h1>
-      <div ref={stageRef} className="wall-stage" data-testid="wall-stage" />
+      <div ref={stageRef} className="wall-stage" data-testid="wall-stage" inert={view === 'index' ? '' : undefined} />
+      {createPortal(
+        <WallBars view={view} filter={filter} onView={setView} onFilter={onFilter} contact={CONTENT.contact} />,
+        chrome,
+      )}
+      {view === 'index' && (
+        <WallIndex items={CONTENT.items} filter={filter} onView={setView} onFilter={onFilter} canHover={canHover} />
+      )}
     </>
   );
 }

@@ -1,20 +1,28 @@
 /**
- * Wall page — the new home of the site (S4 + S5), mounted at /wall until
- * the switch-over (S11). The live homepage at / is untouched.
+ * Wall page — the new home of the site, mounted at /wall until the
+ * switch-over (S11). The live homepage at / is untouched.
  *
  * React only mounts the stage; the wall itself is plain DOM driven by one
  * animation loop (src/wall/engine.js), because 127 tiles moved every frame
  * through React state would stutter.
+ *
+ * `?skipIntro=1` opens the wall with the showreel closed and no loader
+ * (used by the browser tests, and handy when working on the wall).
  */
 import { useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 
-import { projects } from '../sanity/loader';
+import { projects, showreel, heroPhotos, heroOverlay } from '../sanity/loader';
 import { createWall } from '../wall/engine';
+import { buildWallContent } from '../wall/items';
+import { loadWallState, saveWallState } from '../wall/state';
 import '../wall/wall.css';
 
-// Every project as a wall item. Reels (showreel, photo slideshow) join in S3.
-const WALL_ITEMS = projects.map((p) => ({ ...p, kind: 'project' }));
+const CONTENT = buildWallContent({ projects, showreel, heroPhotos, heroOverlay });
+
+function skipIntroRequested() {
+  return new URLSearchParams(window.location.search).get('skipIntro') === '1';
+}
 
 export default function Wall() {
   const stageRef = useRef(null);
@@ -26,11 +34,16 @@ export default function Wall() {
     const prevOverflow = html.style.overflow;
     html.style.overflow = 'hidden';
 
+    const skip = skipIntroRequested();
+    const saved = skip ? null : loadWallState();
+    const initial = skip ? { heroClosed: true } : saved || {};
+
     let wall = null;
     try {
-      wall = createWall(stage, WALL_ITEMS, {
+      wall = createWall(stage, CONTENT, {
         reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         canHover: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+        initial,
       });
       // Exposed for the browser tests and for debugging in the console.
       window.__wall = wall;
@@ -39,6 +52,7 @@ export default function Wall() {
     }
 
     return () => {
+      if (wall && !skip) saveWallState(wall.state());
       wall?.destroy();
       if (window.__wall === wall) delete window.__wall;
       html.style.overflow = prevOverflow;

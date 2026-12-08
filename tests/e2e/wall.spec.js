@@ -1,5 +1,6 @@
 /**
  * The wall (S4) and its centre title (S5), at /wall.
+ * Opened with ?skipIntro=1: showreel closed, no loader (those have their own tests).
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -19,13 +20,13 @@ async function settle(page) {
 
 test.describe('Wall', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/wall');
+    await page.goto('/wall?skipIntro=1');
     await page.waitForFunction(() => !!window.__wall);
   });
 
   test('shows every tile of every visible project', async ({ page }) => {
-    await expect(page.locator('.wall-tile')).toHaveCount(TILE_COUNT);
-    const slugs = await page.$$eval('.wall-tile', (els) => new Set(els.map((e) => e.dataset.project)).size);
+    await expect(page.locator('.wall-tile[data-project]')).toHaveCount(TILE_COUNT);
+    const slugs = await page.$$eval('.wall-tile[data-project]', (els) => new Set(els.map((e) => e.dataset.project)).size);
     expect(slugs).toBe(projects.length);
   });
 
@@ -35,7 +36,15 @@ test.describe('Wall', () => {
     expect(withSrc).toBeLessThan(TILE_COUNT / 3);
   });
 
-  test('the centre title names the first project on load', async ({ page }) => {
+  test('the showreel sits in the middle first, then the title names the first project', async ({ page }) => {
+    expect(await page.evaluate(() => window.__wall.debug().title)).toBeNull();
+    let first = null;
+    for (let i = 0; i < 40 && !first; i++) {
+      await page.evaluate(() => window.__wall.scrollBy(40));
+      await settle(page);
+      first = await page.evaluate(() => window.__wall.debug().title);
+    }
+    expect(first).toBe(projects[0].slug);
     await expect(page.locator('.wall-title:not(.wall-title-copy) .wall-title-lg')).toHaveText(projects[0].title);
   });
 
@@ -97,7 +106,7 @@ test.describe('Wall', () => {
     await page.waitForTimeout(800);
     const fresh = await blocked();
 
-    await page.goto('/wall');
+    await page.goto('/wall?skipIntro=1');
     await page.waitForFunction(() => !!window.__wall);
     expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden');
     // Client-side navigation, as a link inside the app would do.
@@ -117,6 +126,7 @@ test.describe('Wall', () => {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto('/wall');
     await page.waitForFunction(() => !!window.__wall);
+    await page.mouse.wheel(0, 1200);
     await page.mouse.wheel(0, 1200);
     await settle(page);
     expect(errors).toEqual([]);

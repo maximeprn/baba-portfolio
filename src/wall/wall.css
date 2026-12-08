@@ -104,3 +104,64 @@ a.wall-tile { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .wall-tile video { transition: none; }
 }
+
+/* ── Showreel hero and bio (S3) ───────────────────────────── */
+.wall-bio {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  padding: 16vh 20px 0;
+  pointer-events: none;
+  color: var(--wall-ink, #111);
+  will-change: transform;
+}
+.wall-bio p {
+  max-width: 17em;
+  margin: 0 0 0.35em;
+  font: 500 clamp(24px, 4.2vw, 60px) / 1.08 var(--font-header);
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.6s cubic-bezier(0.23, 1, 0.32, 1), transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.wall-bio.is-on p { opacity: 1; transform: none; }
+.wall-bio.is-on p:nth-child(2) { transition-delay: 0.06s; }
+.wall-bio.is-on p:nth-child(3) { transition-delay: 0.12s; }
+.wall-bio.is-on p:nth-child(n + 4) { transition-delay: 0.18s; }
+
+/* White copy, clipped to the tiles behind the bio (and all white over the open reel). */
+.wall-bio-over {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  pointer-events: none;
+}
+.wall-bio-over .wall-bio { color: var(--wall-on-media); }
+.wall-stage.is-hero .wall-bio-over { clip-path: none !important; display: block !important; }
+
+.wall-sound {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 22;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--wall-on-media);
+  font: 500 14px/1 var(--font-header);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.wall-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.wall-sound[hidden] { display: none; }
+.wall-stage.is-hero .wall-title,
+.wall-stage.is-hero .wall-title-copy { visibility: hidden; }
+
+@media (max-width: 699px) {
+  .wall-bio { padding: 14vh 16px 0; }
+  .wall-sound { right: 12px; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-bio p { transition: opacity 0.3s ease; transform: none; }
+}

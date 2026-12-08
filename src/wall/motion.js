@@ -58,9 +58,8 @@ export function createMotion({ reduceMotion, smooth }) {
   }
 
   /** Grow the tile under the pointer. */
-  function hoverRect(tl, x, y, S, dt) {
-    let w = tl.cw;
-    let h = tl.ch;
+  function hoverRect(tl, r, S, dt) {
+    let { x, y, w, h } = r;
     if (enabled && tl.on && S.mouse.on && !reduceMotion) {
       const m = S.mouse;
       if (m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h) hoverNext = tl;

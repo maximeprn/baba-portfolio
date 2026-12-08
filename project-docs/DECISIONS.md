@@ -32,3 +32,11 @@
 - S4 and S5 are one commit: the title copies live inside the tiles, so the two don't split cleanly.
 - Advisor consulted before building. Test note: `/photos` has its own smooth scroll that takes the wheel on desktop, so the leave-the-wall test compares against a fresh `/photos` load.
 - Second advisor consult before the pause: clip fade now waits for the video's `playing` event, clips stop only when the tile leaves the drawn band (no restart from cursor drift), and browsers without HLS don't use up a play slot. Black frames seen in photo tiles are inside the image files (checked on the CDN).
+
+## 2026-12-08 — S3 showreel opening
+- **Decision:** the wall opens on the film showreel full screen with the bio over it in white; scrolling closes it into the centred reel tile, pushing up at the top reopens it. A half-way push settles to the nearer state after 180 ms.
+- **Why:** matches the approved mockup; the top of the wall shows the bio (from `heroOverlay`), the centre title stays empty while the reel sits in the middle.
+- **Photo reel:** hard cuts every 0.5–2 s between hero photos, only in the Photo view, off under reduced motion, next photo loaded before the cut.
+- **Saved state:** closing the showreel and the scroll position are kept for the session, so coming back from a project lands in the same place.
+- **Test switch:** `/wall?skipIntro=1` opens with the showreel closed and no loader, nothing saved.
+- **Rejected:** fading the title text (the mockup review confirmed instant switches); a sound button on the photo reel (it has no sound).

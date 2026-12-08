@@ -86,5 +86,19 @@ export function createTitle(stage) {
     clearTimeout(settleTimer);
   }
 
-  return { set, place, crosses, alignCopy, makeCopy, destroy, current: () => shown };
+  /** Fade the title (the bio replaces it while the showreel fills the screen). */
+  let opacity = 1;
+  function setOpacity(o) {
+    const v = Math.round(o * 100) / 100;
+    if (v === opacity) return;
+    opacity = v;
+    main.style.opacity = String(v);
+    for (const c of copies) c.style.opacity = String(v);
+  }
+
+  return {
+    set, place, crosses, alignCopy, makeCopy, destroy, setOpacity,
+    visible: () => opacity > 0 && !!shown,
+    current: () => shown,
+  };
 }

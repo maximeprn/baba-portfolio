@@ -37,6 +37,7 @@ export const RESERVED_SLUGS = [
   'videos',
   'posters',
   'fonts',
+  'wall', // temporary home of the new wall until the switch-over (S11)
 ];
 
 const DEFAULT_FILM_RATIO = 16 / 9;

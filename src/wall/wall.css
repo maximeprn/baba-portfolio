@@ -1,0 +1,98 @@
+/*
+ * The wall (S4) and its centre title (S5).
+ * Scoped to .wall-stage so the rest of the site keeps its own colours.
+ */
+.wall-stage {
+  --wall-bg: #f3f1ec;
+  --wall-ink: #111110;
+  --wall-line: #d9d6ce;
+  --wall-on-media: #ffffff;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--wall-bg);
+  color: var(--wall-ink);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wall-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  overflow: hidden;
+  background: var(--wall-line);
+  will-change: transform;
+}
+.wall-tile img,
+.wall-tile video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* The clip fades in over its poster once it is actually playing. */
+.wall-tile video {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.wall-tile.is-playing video {
+  opacity: 1;
+}
+
+/* Title: the black copy sits under the tiles; white copies live inside tiles. */
+.wall-title {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  padding: 0 16px;
+  text-align: center;
+  pointer-events: none;
+  color: var(--wall-ink);
+}
+.wall-title-copy {
+  z-index: 2;
+  display: none;
+  color: var(--wall-on-media);
+  text-shadow: 0 0 28px rgba(0, 0, 0, 0.35);
+}
+.wall-title-sm {
+  display: block;
+  min-height: 12px;
+  margin-bottom: 10px;
+  font: 500 12px/1 var(--font-header);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.wall-title-lg {
+  display: block;
+  font: 700 clamp(30px, 6.4vw, 96px) / 0.95 var(--font-header);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.wall-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 699px) {
+  .wall-title-lg { font-size: 11vw; }
+  .wall-title-sm { font-size: 11px; margin-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-tile video { transition: none; }
+}

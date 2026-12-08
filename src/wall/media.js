@@ -1,0 +1,92 @@
+/**
+ * Wall media — lazy pictures and clips.
+ *
+ * A tile gets its picture only once it comes within about a screen of the
+ * viewport, and keeps it after that. A film tile also gets its Mux clip, but
+ * only while it is on screen, and at most MAX_PLAYING clips play at once; a
+ * clip that leaves the screen is torn down so the browser frees the stream.
+ *
+ * The HLS handling mirrors FeaturedFilmCard: Safari plays HLS natively,
+ * everything else goes through hls.js.
+ */
+import Hls from 'hls.js';
+
+export const MAX_PLAYING = 3;
+
+/** Ask the image CDN for a picture about as wide as it is drawn. */
+export function sizedImageUrl(src, cssWidth, dpr = 1) {
+  if (!src) return '';
+  const want = Math.min(2000, Math.ceil((cssWidth * Math.min(dpr, 2)) / 100) * 100);
+  try {
+    const u = new URL(src, 'https://x.invalid');
+    if (u.hostname === 'cdn.sanity.io') {
+      u.searchParams.set('w', String(want));
+      u.searchParams.set('auto', 'format');
+      u.searchParams.set('q', '80');
+      return u.toString();
+    }
+    if (u.hostname === 'image.mux.com') {
+      u.searchParams.set('width', String(want));
+      return u.toString();
+    }
+  } catch (err) {
+    console.warn('[wall] could not size image url', src, err);
+  }
+  return src;
+}
+
+/** Start a muted looping clip in `video`. Returns a function that stops it. */
+function startClip(video, streamUrl) {
+  let hls = null;
+  if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = streamUrl;
+  } else if (Hls.isSupported()) {
+    // Small buffer: these are silent loops, not the full film.
+    hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10 });
+    hls.loadSource(streamUrl);
+    hls.attachMedia(video);
+  } else {
+    return () => {};
+  }
+  const play = video.play();
+  if (play?.catch) play.catch(() => { /* autoplay refused: the poster stays */ });
+  return () => {
+    video.pause();
+    if (hls) hls.destroy();
+    video.removeAttribute('src');
+    video.load();
+  };
+}
+
+/**
+ * One manager per wall. `update` is called every frame for every tile with
+ * whether the tile is near (within a screen) and on screen.
+ */
+export function createMediaManager({ dpr = 1, reduceMotion = false } = {}) {
+  let playing = 0;
+
+  function update(tile, near, onScreen) {
+    if (near && !tile.imgSet) {
+      tile.imgSet = true;
+      tile.img.src = sizedImageUrl(tile.data.src || tile.data.poster, tile.layoutW, dpr);
+    }
+    if (!tile.video || reduceMotion || !tile.data.stream) return;
+    if (onScreen && !tile.stopClip && playing < MAX_PLAYING) {
+      tile.stopClip = startClip(tile.video, tile.data.stream);
+      tile.el.classList.add('is-playing');
+      playing++;
+    } else if (!onScreen && tile.stopClip) {
+      stop(tile);
+    }
+  }
+
+  function stop(tile) {
+    if (!tile.stopClip) return;
+    tile.stopClip();
+    tile.stopClip = null;
+    tile.el.classList.remove('is-playing');
+    playing--;
+  }
+
+  return { update, stop, playingCount: () => playing };
+}

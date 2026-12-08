@@ -18,3 +18,16 @@
 - **Nothing written to Sanity.** Schema only; Basile fills Wall order and Clients in the Studio.
 - **Advisor consult before calling S1 done.** Added two read-only checks: no raw slug clashes in production (39 docs, 0 clashes) and the `isUnique` GROQ returns true/false as expected against the live dataset.
 - **Playwright run notes.** Chromium only, via an `executablePath` override (pinned Playwright wants build 1200, 1254 installed). Full run 73/73 on rerun; the lightbox test (`featured-photo-cards.spec.js:130`) failed once and passes alone on both main and this branch, so it is flaky, not a regression. Firefox and webkit not run.
+
+## 2026-12-08 — S4 wall + S5 centre title (branch `feat/s4-wall`, off S1)
+
+- **Wall lives at `/wall` until the switch-over**; `/` stays the live Films page and its tests untouched. `wall` added to `RESERVED_SLUGS`. Rejected: replacing `/` now (breaks live tests and contradicts S11).
+- **Ported the approved mockup verbatim** (layout, scroll ease 0.1, drift 0.032/0.015, weight 0.42→1 over 0.4 vw, hover 1.04). Why: the motion was tuned with the user in earlier rounds.
+- **Title switches at once, no fade.** The S5 card said "short text transition"; the later confirmed row said no fade. Confirmed row wins. Screen readers get a separate live region that updates after 600 ms of stillness.
+- **Small line**: client · Film/Photo · year, falling back to category ("Photo · Editorial") because photo clients are empty today.
+- **Going up stops at the start of each lap**, where the showreel goes in S3.
+- **Plain DOM engine, React only mounts it.** Why: 127 tiles per frame through React state would stutter. Files split to stay under the size limits.
+- **Lazy media**: picture set once within a screen, never unset; clips only on screen, max 3, torn down off screen. Images sized through the CDN (`w`, `auto=format`).
+- **Tile clicks are inert** until the project page (S8). The fixed bars, loader, reel, switch and Index are later specs.
+- S4 and S5 are one commit: the title copies live inside the tiles, so the two don't split cleanly.
+- Advisor consulted before building. Test note: `/photos` has its own smooth scroll that takes the wheel on desktop, so the leave-the-wall test compares against a fresh `/photos` load.

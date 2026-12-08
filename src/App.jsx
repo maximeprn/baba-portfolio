@@ -20,6 +20,10 @@ import { useGoogleAnalytics } from './utils/useGoogleAnalytics';
 // doesn't pay the cost.
 const StudioPage = lazy(() => import('./pages/Studio'));
 
+// The new wall (S4/S5), on its own route until the switch-over. Lazy so the
+// live pages don't download it.
+const WallPage = lazy(() => import('./pages/Wall'));
+
 
 function NotFound() {
   return (
@@ -57,6 +61,14 @@ function App() {
         element={
           <Suspense fallback={null}>
             <StudioPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/wall"
+        element={
+          <Suspense fallback={null}>
+            <WallPage />
           </Suspense>
         }
       />

@@ -147,3 +147,17 @@
 @media (prefers-reduced-motion: reduce) {
   .wall-seg button { transition: none; }
 }
+
+/* Phone (S9): the All / Film / Photo switch moves to the bottom right,
+   where a thumb reaches it; the showreel's sound button goes top right. */
+@media (max-width: 699px) {
+  .wall-topbar .wall-seg + .wall-seg {
+    position: absolute;
+    right: 14px;
+    top: calc(100dvh - 14px - 14px - 1.15em);
+  }
+  .wall-stage .wall-sound { top: 8px; right: 6px; bottom: auto; }
+  .wall-seg button { padding: 6px 0; } /* taller tap targets */
+  /* Contact steps down a size so it never runs into the switch beside it. */
+  .wall-contact { font-size: 14px; max-width: calc(100% - 28px - 150px); }
+}

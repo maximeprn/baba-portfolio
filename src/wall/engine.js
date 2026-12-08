@@ -67,6 +67,7 @@ export function createWall(stage, content, opts = {}) {
     S.vh = window.innerHeight;
     S.L = computeWallLayout(items, { vw: S.vw, vh: S.vh, filter: S.filter });
     S.mobile = S.L.mobile;
+    S.posterOnly = S.mobile && !canHover;
     for (const t of tiles) t.on = false;
     for (const r of S.L.tiles) {
       const t = byKey.get(`${r.item}:${r.tile}`);
@@ -129,7 +130,9 @@ export function createWall(stage, content, opts = {}) {
     const onScreen = tl.on && r.y + r.h > 0 && r.y < vh && r.x + r.w > 0 && r.x < vw;
     const near = tl.on && r.y + r.h > -vh && r.y < 2 * vh;
     const drawn = r.y + r.h > -150 && r.y < vh + 150;
-    media.update(tl, near, onScreen, drawn && tl.on);
+    // Phones show posters on the wall (data and battery); the showreel still plays.
+    const mayPlay = onScreen && (!S.posterOnly || tl.item.kind === 'reel');
+    media.update(tl, near, mayPlay, drawn && tl.on);
     if (tl.item.slides) slideshow.update(tl, onScreen && tl.on);
     setHidden(tl, !drawn);
     if (!drawn) return;

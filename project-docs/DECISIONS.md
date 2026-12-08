@@ -71,3 +71,8 @@
 - **Conflict resolved — top of the wall:** the mockup shows the bio (which already names Basile), not a separate name; kept the bio.
 - **Known gap:** while the showreel is open, a keyboard focus ring on a bar button sits under the reel (the white copy over it has no ring). Worth a look in review.
 - **Rejected:** bars outside the stage (they could not sit between tiles in the stacking order); saving the Index view in session state.
+
+## 2026-12-08 — S9 phone
+- **Decision:** on a phone (narrow and no hover) the wall's film tiles stay as posters; only the showreel plays. A tap opens the project, where the film plays. A touch drag never opens a tile.
+- **Conflict resolved — "posters until tapped":** the wall mockup autoplays clips on phones too; followed the plan (data and battery on mobile networks).
+- **Thumb reach:** All / Film / Photo move to the bottom right on phones, contact steps down to 14 px beside it so the two never overlap at 375 px; the showreel's sound button moves to the top right. Two photo columns, loader under 2 s (S2), project page and gallery use their phone layouts from the mockups.

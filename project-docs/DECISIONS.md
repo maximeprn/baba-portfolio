@@ -76,3 +76,14 @@
 - **Decision:** on a phone (narrow and no hover) the wall's film tiles stay as posters; only the showreel plays. A tap opens the project, where the film plays. A touch drag never opens a tile.
 - **Conflict resolved — "posters until tapped":** the wall mockup autoplays clips on phones too; followed the plan (data and battery on mobile networks).
 - **Thumb reach:** All / Film / Photo move to the bottom right on phones, contact steps down to 14 px beside it so the two never overlap at 375 px; the showreel's sound button moves to the top right. Two photo columns, loader under 2 s (S2), project page and gallery use their phone layouts from the mockups.
+
+## 2026-12-08 — S10: speed, access, search
+
+- **Decision:** each project gets a static `dist/<slug>/index.html` written after `vite build` by `scripts/project-pages.mjs` (also `postbuild`), a copy of the built index.html with that project's title, text, canonical link, og/twitter tags and a 1200px share image. The same pure helper (`src/utils/projectSeo.js`) feeds the runtime `<Helmet>` tags. `dist/sitemap.xml` is regenerated with `/`, `/photos` and every project.
+  - **Why:** link previews and crawlers don't run JS; prerendering React was rejected as too heavy for this step.
+  - **Open:** whether Vercel serves `/slug` from `slug/index.html` without a trailing slash is unverified (`vite preview` only does it with the slash). If not, the SPA rewrite still serves the page, just with site-wide tags. Check on the first preview; fallback is `cleanUrls` + `dist/<slug>.html` (site-wide effect, so not done blind).
+  - `/photos` leaves the sitemap at S11.
+- **Decision:** the wall's `startClip` loads hls.js on the first clip (dynamic import) instead of with the page.
+  - **Rejected:** lazy-loading the live Films/Photos pages too. It cut the entry chunk from 260 KB to 82 KB gzip but broke the live home's smooth scroll (the scroller measured before content arrived; homepage scroll test failed and 4 card tests skipped). Reverted. The live pages, and hls.js with them, stay in the entry until S11 replaces `/`.
+- **Decision:** the wall's h1, stage and Index sit inside `<main>` (stage is fixed, so no layout change).
+- **Measured (local `vite preview`, unthrottled, Chromium):** wall FCP ~0.25 s, LCP ~0.9 s, CLS 0, 266 KB gzip JS; project page FCP/LCP ~0.14 s. Not representative of a phone on 4G; re-measure on the preview URL.

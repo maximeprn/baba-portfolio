@@ -11,18 +11,28 @@ import ProjectPage from '../components/project/ProjectPage';
 import { useMorphState } from '../components/project/useMorph';
 import { nextProject } from '../components/project/projectMeta';
 import { projects, getWallProjectBySlug } from '../sanity/loader';
+import { projectSeo } from '../utils/projectSeo';
 
 function ProjectView({ project }) {
   const location = useLocation();
   const morph = useMorphState(location.state);
   const next = useMemo(() => nextProject(projects, project.slug), [project.slug]);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const title = [project.title, project.client].filter(Boolean).join(' — ');
+  const seo = useMemo(() => projectSeo(project), [project]);
   return (
     <>
       <Helmet>
-        <title>{`${title} | Basile Deschamps`}</title>
-        {project.description && <meta name="description" content={project.description} />}
+        <title>{seo.title}</title>
+        <meta name="description" content={seo.description} />
+        <link rel="canonical" href={seo.url} />
+        <meta property="og:title" content={seo.title} />
+        <meta property="og:description" content={seo.description} />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content={seo.url} />
+        <meta name="twitter:title" content={seo.title} />
+        <meta name="twitter:description" content={seo.description} />
+        {seo.image && <meta property="og:image" content={seo.image} />}
+        {seo.image && <meta name="twitter:image" content={seo.image} />}
       </Helmet>
       <ProjectPage project={project} next={next} morph={morph} reduceMotion={reduceMotion} />
     </>

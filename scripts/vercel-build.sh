@@ -16,3 +16,6 @@ node scripts/fetch-cms-content.mjs
 
 echo "=== vite build ==="
 vite build
+
+echo "=== project pages (search and share tags) ==="
+node scripts/project-pages.mjs

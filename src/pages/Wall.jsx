@@ -112,14 +112,17 @@ export default function Wall() {
       <Helmet>
         <title>Basile Deschamps — Film &amp; Photography</title>
       </Helmet>
-      <h1 className="wall-sr-only">Basile Deschamps — film and photography projects</h1>
-      <div ref={stageRef} className="wall-stage" data-testid="wall-stage" inert={view === 'index' ? '' : undefined} />
+      {/* <main> gives screen readers a landmark; the stage inside is fixed, so it adds no layout. */}
+      <main>
+        <h1 className="wall-sr-only">Basile Deschamps — film and photography projects</h1>
+        <div ref={stageRef} className="wall-stage" data-testid="wall-stage" inert={view === 'index' ? '' : undefined} />
+        {view === 'index' && (
+          <WallIndex items={CONTENT.items} filter={filter} onView={setView} onFilter={onFilter} canHover={canHover} />
+        )}
+      </main>
       {createPortal(
         <WallBars view={view} filter={filter} onView={setView} onFilter={onFilter} contact={CONTENT.contact} />,
         chrome,
-      )}
-      {view === 'index' && (
-        <WallIndex items={CONTENT.items} filter={filter} onView={setView} onFilter={onFilter} canHover={canHover} />
       )}
     </>
   );

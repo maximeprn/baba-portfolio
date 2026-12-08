@@ -9,7 +9,17 @@
  * HLS goes through hls.js wherever it runs (Media Source), and natively
  * only where it doesn't (older iOS Safari).
  */
-import Hls from 'hls.js';
+
+// hls.js is about half the size of the rest of the site, so it loads on the
+// first clip, not with the page: the posters paint without waiting for it.
+let hlsModule = null;
+const loadHls = () => {
+  hlsModule ??= import('hls.js').then((m) => m.default);
+  return hlsModule;
+};
+// What Hls.isSupported() checks, readable before the library has loaded.
+const canUseMediaSource = () =>
+  typeof window !== 'undefined' && Boolean(window.MediaSource || window.ManagedMediaSource);
 
 export const MAX_PLAYING = 3;
 
@@ -42,22 +52,35 @@ export function sizedImageUrl(src, cssWidth, dpr = 1) {
  */
 export function startClip(video, streamUrl, onPlaying) {
   let hls = null;
+  let stopped = false;
+  const play = () => {
+    if (stopped) return;
+    const p = video.play();
+    if (p?.catch) p.catch(() => { /* autoplay refused: the poster stays */ });
+  };
   // hls.js first: some Chromium builds answer "maybe" to the HLS type but
   // then fail to play it. Native HLS only where hls.js can't run (old iOS).
-  if (Hls.isSupported()) {
-    // Small buffer: these are silent loops, not the full film.
-    hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10 });
-    hls.loadSource(streamUrl);
-    hls.attachMedia(video);
+  if (canUseMediaSource()) {
+    loadHls()
+      .then((Hls) => {
+        if (stopped) return;
+        if (!Hls.isSupported()) throw new Error('hls.js reports no Media Source support');
+        // Small buffer: these are silent loops, not the full film.
+        hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10 });
+        hls.loadSource(streamUrl);
+        hls.attachMedia(video);
+        play();
+      })
+      .catch((err) => console.warn('[media] clip could not start, the poster stays', err));
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = streamUrl;
+    play();
   } else {
     return null;
   }
   video.addEventListener('playing', onPlaying, { once: true });
-  const play = video.play();
-  if (play?.catch) play.catch(() => { /* autoplay refused: the poster stays */ });
   return () => {
+    stopped = true;
     video.removeEventListener('playing', onPlaying);
     video.pause();
     if (hls) hls.destroy();

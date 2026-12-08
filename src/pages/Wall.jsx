@@ -11,6 +11,7 @@
  * (used by the browser tests, and handy when working on the wall).
  */
 import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 import { projects, showreel, heroPhotos, heroOverlay } from '../sanity/loader';
@@ -27,6 +28,10 @@ function skipIntroRequested() {
 
 export default function Wall() {
   const stageRef = useRef(null);
+  const navigate = useNavigate();
+  // The wall is created once; it reaches the latest navigate through a ref.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -50,6 +55,10 @@ export default function Wall() {
         initial,
         intro: playIntro,
         onIntroEnd: markIntroPlayed,
+        // A tile opens its project; the picture morphs into the page (S8).
+        onOpen: (item, rect, src) => navigateRef.current(item.url, {
+          state: { morph: { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, src } },
+        }),
       });
       // Exposed for the browser tests and for debugging in the console.
       window.__wall = wall;

@@ -1,17 +1,20 @@
 /**
  * App — top-level router.
  *
- * Two route trees:
+ * Route trees:
  *   - /admin/*  → Sanity Studio (lazy-loaded, no site Layout)
- *   - /*        → Public site, wrapped in Layout (Navigation + Footer)
+ *   - /wall     → the new wall (until the switch-over, S11)
+ *   - /, /photos, anything else → live pages, wrapped in Layout
+ *   - /:slug    → a project page (unknown slugs show the 404)
  *
  * The Studio is split out so its ~3MB bundle doesn't load on the public site.
  */
 
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Outlet } from 'react-router-dom';
 
 import Layout from './components/layout/Layout';
+import NotFound from './components/NotFound';
 import Films from './pages/Films';
 import Photos from './pages/Photos';
 import { useGoogleAnalytics } from './utils/useGoogleAnalytics';
@@ -23,29 +26,14 @@ const StudioPage = lazy(() => import('./pages/Studio'));
 // The new wall (S4/S5), on its own route until the switch-over. Lazy so the
 // live pages don't download it.
 const WallPage = lazy(() => import('./pages/Wall'));
+const ProjectRoute = lazy(() => import('./pages/Project'));
 
 
-function NotFound() {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-6">
-      <h1 className="font-header text-6xl">404</h1>
-      <p className="font-body text-muted text-lg">Page not found</p>
-      <a href="/" className="font-header text-sm uppercase tracking-wider hover:opacity-70 transition-opacity">
-        Back to home
-      </a>
-    </div>
-  );
-}
-
-
-function PublicSite() {
+/** The live pages, inside the site Layout (navigation, smooth scroll, footer). */
+function PublicLayout() {
   return (
     <Layout>
-      <Routes>
-        <Route index element={<Films />} />
-        <Route path="photos" element={<Photos />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Outlet />
     </Layout>
   );
 }
@@ -72,7 +60,24 @@ function App() {
           </Suspense>
         }
       />
-      <Route path="/*" element={<PublicSite />} />
+      {/*
+        The live pages sit under one layout route, so their static paths
+        (/photos) outrank the project route below. A top-level /:slug next
+        to a /* splat would otherwise catch /photos as a project.
+      */}
+      <Route element={<PublicLayout />}>
+        <Route index element={<Films />} />
+        <Route path="photos" element={<Photos />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route
+        path="/:slug"
+        element={
+          <Suspense fallback={null}>
+            <ProjectRoute />
+          </Suspense>
+        }
+      />
     </Routes>
   );
 }

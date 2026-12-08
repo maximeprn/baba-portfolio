@@ -48,3 +48,11 @@
 - **Skippable:** any wheel, key, touch, click or resize ends it on the open showreel.
 - **Reduced motion:** no stack or deal; the wall fades in on the open showreel.
 - **Rejected:** a separate overlay of cloned cards (needs a hand-over to the real tiles at the end, which shows as a flicker).
+
+## 2026-12-08 — S8 project page
+- **Decision:** split page from the mockups for both photo and film projects at `/:slug`: text pinned left, cover then two staggered columns (photos) or the film (silent Mux loop, click for Vimeo with sound) on the right, next project at the bottom. Header "Basile Deschamps / Close", white where a picture is behind it.
+- **Routing:** the live pages moved under one layout route (`/`, `/photos`, `*`), with `/:slug` as a sibling, so `/photos` still outranks the project route. Unknown slugs show the 404 inside the site Layout.
+- **Morph:** the clicked tile's picture grows into the page's first picture (FLIP, 1200 ms, `cubic-bezier(0.4,0,0.2,1)`, same as the live photo cards). Passed through router state, read once and cleared from the history entry, so reload and Back do not replay it.
+- **Close / Escape:** go to the wall (`WALL_PATH`), never one step back, so a chain of Next project clicks cannot trap you. The wall returns to the saved place and title.
+- **HLS:** hls.js is now tried before native HLS in the wall's clip player; a Chromium build answered "maybe" to native HLS and then failed with error 4. The live site's FeaturedFilmCard still checks native first (not touched).
+- **Rejected:** going back one history step on Close; a top-level `/:slug` next to the `/*` splat.

@@ -6,8 +6,8 @@
  * only while it is on screen, and at most MAX_PLAYING clips play at once; a
  * clip that leaves the screen is torn down so the browser frees the stream.
  *
- * The HLS handling mirrors FeaturedFilmCard: Safari plays HLS natively,
- * everything else goes through hls.js.
+ * HLS goes through hls.js wherever it runs (Media Source), and natively
+ * only where it doesn't (older iOS Safari).
  */
 import Hls from 'hls.js';
 
@@ -40,15 +40,17 @@ export function sizedImageUrl(src, cssWidth, dpr = 1) {
  * actually showing, so the poster is only covered by a moving picture.
  * Returns a function that stops it, or null if this browser cannot play HLS.
  */
-function startClip(video, streamUrl, onPlaying) {
+export function startClip(video, streamUrl, onPlaying) {
   let hls = null;
-  if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    video.src = streamUrl;
-  } else if (Hls.isSupported()) {
+  // hls.js first: some Chromium builds answer "maybe" to the HLS type but
+  // then fail to play it. Native HLS only where hls.js can't run (old iOS).
+  if (Hls.isSupported()) {
     // Small buffer: these are silent loops, not the full film.
     hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10 });
     hls.loadSource(streamUrl);
     hls.attachMedia(video);
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = streamUrl;
   } else {
     return null;
   }

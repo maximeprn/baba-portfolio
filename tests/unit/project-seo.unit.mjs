@@ -68,6 +68,17 @@ test('renderProjectHtml swaps every site tag and adds the image, escaping quotes
   assert.match(html, /<div id="root"><\/div>/);
 });
 
+test('renderProjectHtml inserts "$1" and "$&" from the CMS literally', () => {
+  const html = renderProjectHtml(TEMPLATE, projectSeo({ ...film, description: 'Budget $1 and $& and $\'' }));
+  assert.match(html, /<meta name="description" content="Budget \$1 and \$&amp; and \$'" \/>/);
+  assert.match(html, /<div id="root"><\/div>/);
+});
+
+test('shareImage resolves a relative path and survives junk', () => {
+  assert.equal(shareImage({ tiles: [{ src: '/posters/a.jpg' }] }), 'https://basiledeschamps.com/posters/a.jpg');
+  assert.equal(shareImage({ tiles: [{ src: 'http://[bad' }] }), null);
+});
+
 test('renderProjectHtml refuses a template that lost a tag', () => {
   assert.throws(() => renderProjectHtml('<head></head>', projectSeo(film)), /missing/);
 });

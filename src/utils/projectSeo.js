@@ -26,14 +26,20 @@ export function shareImage(project) {
   const tile = (project?.tiles || [])[0];
   const src = tile?.poster || tile?.src || null;
   if (!src) return null;
-  const url = new URL(src);
-  if (url.hostname === 'image.mux.com') url.searchParams.set('width', String(OG_WIDTH));
-  if (url.hostname === 'cdn.sanity.io') {
-    url.searchParams.set('w', String(OG_WIDTH));
-    url.searchParams.set('fm', 'jpg');
-    url.searchParams.set('q', '80');
+  try {
+    // A relative path resolves against the site, so it still makes a full link.
+    const url = new URL(src, SITE_URL);
+    if (url.hostname === 'image.mux.com') url.searchParams.set('width', String(OG_WIDTH));
+    if (url.hostname === 'cdn.sanity.io') {
+      url.searchParams.set('w', String(OG_WIDTH));
+      url.searchParams.set('fm', 'jpg');
+      url.searchParams.set('q', '80');
+    }
+    return url.toString();
+  } catch (err) {
+    console.warn('[seo] unusable share image, page goes without one', src, err);
+    return null;
   }
-  return url.toString();
 }
 
 /**
@@ -67,26 +73,29 @@ export function renderProjectHtml(template, seo) {
     description: escapeHtml(seo.description),
     url: escapeHtml(seo.url),
   };
+  // Function replacers: CMS text is inserted as-is, so a "$1" or "$&" in a
+  // title can't be read as a regex back-reference.
+  const keep = (value) => (_m, before, after) => `${before}${value}${after}`;
   const swaps = [
-    [/<title>[^<]*<\/title>/, `<title>${e.title}</title>`],
-    [/(<meta name="description" content=")[^"]*(")/, `$1${e.description}$2`],
-    [/(<link rel="canonical" href=")[^"]*(")/, `$1${e.url}$2`],
-    [/(<meta property="og:title" content=")[^"]*(")/, `$1${e.title}$2`],
-    [/(<meta property="og:description" content=")[^"]*(")/, `$1${e.description}$2`],
-    [/(<meta property="og:type" content=")[^"]*(")/, '$1article$2'],
-    [/(<meta property="og:url" content=")[^"]*(")/, `$1${e.url}$2`],
-    [/(<meta name="twitter:title" content=")[^"]*(")/, `$1${e.title}$2`],
-    [/(<meta name="twitter:description" content=")[^"]*(")/, `$1${e.description}$2`],
+    [/<title>[^<]*<\/title>/, () => `<title>${e.title}</title>`],
+    [/(<meta name="description" content=")[^"]*(")/, keep(e.description)],
+    [/(<link rel="canonical" href=")[^"]*(")/, keep(e.url)],
+    [/(<meta property="og:title" content=")[^"]*(")/, keep(e.title)],
+    [/(<meta property="og:description" content=")[^"]*(")/, keep(e.description)],
+    [/(<meta property="og:type" content=")[^"]*(")/, keep('article')],
+    [/(<meta property="og:url" content=")[^"]*(")/, keep(e.url)],
+    [/(<meta name="twitter:title" content=")[^"]*(")/, keep(e.title)],
+    [/(<meta name="twitter:description" content=")[^"]*(")/, keep(e.description)],
   ];
   let html = template;
-  for (const [pattern, replacement] of swaps) {
+  for (const [pattern, replacer] of swaps) {
     if (!pattern.test(html)) throw new Error(`project page template is missing ${pattern}`);
-    html = html.replace(pattern, replacement);
+    html = html.replace(pattern, replacer);
   }
   if (seo.image) {
     const img = escapeHtml(seo.image);
     const tags = `<meta property="og:image" content="${img}" />\n    <meta name="twitter:image" content="${img}" />\n  </head>`;
-    html = html.replace('</head>', tags);
+    html = html.replace('</head>', () => tags);
   }
   return html;
 }

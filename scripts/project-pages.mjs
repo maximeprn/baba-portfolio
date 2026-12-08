@@ -36,9 +36,15 @@ for (const project of projects) {
     console.warn(`[project-pages] skipped "${project.url}": clashes with a built file`);
     continue;
   }
-  fs.mkdirSync(path.join(dist, folder), { recursive: true });
-  fs.writeFileSync(path.join(dist, folder, 'index.html'), renderProjectHtml(template, projectSeo(project)));
-  written += 1;
+  // One bad project must not fail the deploy: it falls back to the plain page.
+  try {
+    const html = renderProjectHtml(template, projectSeo(project));
+    fs.mkdirSync(path.join(dist, folder), { recursive: true });
+    fs.writeFileSync(path.join(dist, folder, 'index.html'), html);
+    written += 1;
+  } catch (err) {
+    console.warn(`[project-pages] skipped "${project.url}":`, err);
+  }
 }
 
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), renderSitemap(projects, ['/', '/photos']));

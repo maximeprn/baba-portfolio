@@ -207,3 +207,67 @@
   .pj.is-morph .pj-row,
   .pj.is-morph .pj-next { animation: none; }
 }
+
+/* ── Focus gallery (S13) ───────────────────────────────────
+   A strip of thumbnails runs past the centre; the one at the centre is
+   shown large. Desktop: strip down the left edge. Phone: along the bottom. */
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  animation: fx-in 0.2s var(--ease-out);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fx[hidden] { display: none; }
+@keyframes fx-in { from { opacity: 0; } }
+.fx-stick { position: absolute; inset: 0; overflow: hidden; }
+.fx-th {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ph);
+  overflow: hidden;
+  cursor: pointer;
+  will-change: transform;
+}
+.fx-th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fx-fig { position: absolute; left: 0; top: 0; display: flex; align-items: stretch; gap: 6px; pointer-events: none; }
+.fx-fig img { display: block; flex: none; background: var(--ph); }
+.fx-cap {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.fx-back {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 2;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 clamp(19px, 3.1cqw, 32px) / 1 var(--font-header);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: transform 0.16s var(--ease-out);
+}
+.fx-back:active { transform: translateX(-50%) scale(0.97); }
+@container (max-width: 700px) {
+  .fx-back { bottom: auto; top: 14px; }
+  .fx-cap { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx { animation: none; }
+  .fx-back { transition: none; }
+}

@@ -56,3 +56,9 @@
 - **Close / Escape:** go to the wall (`WALL_PATH`), never one step back, so a chain of Next project clicks cannot trap you. The wall returns to the saved place and title.
 - **HLS:** hls.js is now tried before native HLS in the wall's clip player; a Chromium build answered "maybe" to native HLS and then failed with error 4. The live site's FeaturedFilmCard still checks native first (not touched).
 - **Rejected:** going back one history step on Close; a top-level `/:slug` next to the `/*` splat.
+
+## 2026-12-08 — S13 focus gallery
+- **Decision:** ported the mockup's focus gallery as plain DOM over the project page: strip down the left (desktop) or along the bottom (phone), bulging thumbnails, the centre photo shown large with a hard cut. Confirmed values kept: strip ease 0.075, wheel gain 0.8, bulge ease 0.16, drag ease 0.2, bulge 64 px over 280 px (phone 24 over 220), no snap, hard stop at both ends; a finger landing on a gliding strip stops it.
+- **Keys:** arrows step one photo; Escape closes the gallery only (handled in the capture phase so the page's own Escape does not also leave the project). Focus goes to Back on open and back to the clicked photo on close; the page behind is `inert` while open.
+- **Neighbours preloaded** so the cut does not wait for the next photo to download.
+- **Rejected:** a React-state version (one re-render per frame would stutter).

@@ -81,7 +81,8 @@ test.describe('Project page', () => {
     await expect(h1(page)).toHaveText(photo.title);
     await page.getByRole('link', { name: 'Close' }).click();
     await expect(page).toHaveURL(/\/wall$/);
-    await page.waitForFunction(() => !!window.__wall);
+    // The title is set on the wall's first frame.
+    await page.waitForFunction(() => !!window.__wall && window.__wall.debug().title !== null);
     const after = await page.evaluate(() => window.__wall.debug());
     expect(after.target).toBe(before.target);
     expect(after.title).toBe(before.title);

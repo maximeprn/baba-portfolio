@@ -27,6 +27,14 @@
   background: var(--wall-line);
   will-change: transform;
 }
+a.wall-tile { cursor: pointer; }
+/* Tiles filtered out fade away and stop taking clicks. */
+.wall-tile.is-gone {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.wall-tile { transition: opacity 0.25s ease; }
+
 .wall-tile img,
 .wall-tile video {
   position: absolute;

@@ -13,6 +13,9 @@ import { projects } from '../sanity/loader';
 import { createWall } from '../wall/engine';
 import '../wall/wall.css';
 
+// Every project as a wall item. Reels (showreel, photo slideshow) join in S3.
+const WALL_ITEMS = projects.map((p) => ({ ...p, kind: 'project' }));
+
 export default function Wall() {
   const stageRef = useRef(null);
 
@@ -25,7 +28,7 @@ export default function Wall() {
 
     let wall = null;
     try {
-      wall = createWall(stage, projects, {
+      wall = createWall(stage, WALL_ITEMS, {
         reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         canHover: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
       });

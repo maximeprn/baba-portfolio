@@ -20,13 +20,13 @@ describe('computeWallLayout — real content', () => {
   test('every tile of every project is placed exactly once', () => {
     const expected = projects.reduce((n, p) => n + p.tiles.length, 0);
     assert.equal(L.tiles.length, expected);
-    const keys = new Set(L.tiles.map((t) => `${t.project}:${t.tile}`));
+    const keys = new Set(L.tiles.map((t) => `${t.item}:${t.tile}`));
     assert.equal(keys.size, expected);
   });
 
   test('one cluster per project, in list order, with clear space between them', () => {
     assert.equal(L.clusters.length, projects.length);
-    L.clusters.forEach((cl, i) => assert.equal(cl.project, i));
+    L.clusters.forEach((cl, i) => assert.equal(cl.item, i));
     for (let i = 1; i < L.clusters.length; i++) {
       const gap = L.clusters[i].top - L.clusters[i - 1].bottom;
       assert.ok(gap > DESKTOP.vh * 0.3, `gap before cluster ${i} is ${gap}`);
@@ -35,7 +35,7 @@ describe('computeWallLayout — real content', () => {
 
   test('every tile sits inside its own cluster', () => {
     for (const t of L.tiles) {
-      const cl = L.clusters[t.project];
+      const cl = L.clusters[t.item];
       assert.ok(t.y >= cl.top - 0.01 && t.y + t.h <= cl.bottom + 0.01);
     }
   });
@@ -49,14 +49,14 @@ describe('computeWallLayout — real content', () => {
   });
 
   test('film tiles are clearly larger than photo tiles on desktop', () => {
-    const filmW = L.tiles.find((t) => projects[t.project].type === 'film').w;
-    const photoW = L.tiles.find((t) => projects[t.project].type === 'photo').w;
+    const filmW = L.tiles.find((t) => projects[t.item].type === 'film').w;
+    const photoW = L.tiles.find((t) => projects[t.item].type === 'photo').w;
     assert.ok(filmW / photoW > 2.2, `film/photo width ratio ${filmW / photoW}`);
   });
 
   test('film tiles stay fully on screen; aspect ratios are kept', () => {
     for (const t of L.tiles) {
-      const p = projects[t.project];
+      const p = projects[t.item];
       assert.ok(Math.abs(t.w / t.h - p.tiles[t.tile].aspectRatio) < 0.001);
       if (p.type === 'film') assert.ok(t.x >= 0 && t.x + t.w <= DESKTOP.vw);
     }
@@ -64,7 +64,7 @@ describe('computeWallLayout — real content', () => {
 
   test('photos in one column do not overlap', () => {
     for (let pi = 0; pi < projects.length; pi++) {
-      const mine = L.tiles.filter((t) => t.project === pi);
+      const mine = L.tiles.filter((t) => t.item === pi);
       for (let a = 0; a < mine.length; a++) {
         for (let b = a + 1; b < mine.length; b++) {
           const A = mine[a];
@@ -88,7 +88,7 @@ describe('computeWallLayout — phone', () => {
     assert.equal(L.mobile, true);
     // Group photo x positions: anything within 20px is the same column
     // (each photo has a small sideways jitter).
-    const xs = L.tiles.filter((t) => projects[t.project].type === 'photo').map((t) => t.x).sort((a, b) => a - b);
+    const xs = L.tiles.filter((t) => projects[t.item].type === 'photo').map((t) => t.x).sort((a, b) => a - b);
     let columns = 1;
     for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > 20) columns++;
     assert.equal(columns, 2, `photo x positions: ${xs.map(Math.round)}`);

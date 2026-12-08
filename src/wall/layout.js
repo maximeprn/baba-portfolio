@@ -1,9 +1,12 @@
 /**
  * Wall layout — pure geometry, no DOM.
  *
- * Ported from the approved wall mockup (S0). Every project becomes one
- * cluster, stacked top to bottom:
- *   - a film is one large tile, placed toward the left or the right;
+ * Ported from the approved wall mockup (S0). The wall is a list of items:
+ * reels (the showreel, the photo slideshow) and projects. Every item that
+ * passes the filter becomes one cluster, stacked top to bottom:
+ *   - a reel is one centred tile; the first cluster sits mid-screen;
+ *   - a film is one large tile, toward the left or the right. In the
+ *     Film-only view films are larger still and alternate left and right;
  *   - a photo project is a brick stagger of one-column-wide photos. On
  *     desktop there are five columns, wider than the screen, so the two outer
  *     columns hang off its edges.
@@ -11,11 +14,12 @@
  * The result is one "lap" of height H. The engine draws tile y positions
  * modulo H, which is what makes the wall loop endlessly.
  *
- * Deterministic: the same projects and viewport always give the same layout
- * (the scatter comes from a seeded hash, not Math.random).
+ * Deterministic: the same input always gives the same layout (the scatter
+ * comes from a seeded hash, not Math.random).
  */
 
 export const MOBILE_MAX = 699;
+export const FILTERS = ['all', 'film', 'photo'];
 
 /** Deterministic pseudo-random number in [0, 1) for a seed. */
 export function rnd(seed) {
@@ -30,6 +34,12 @@ export function mod(a, n) {
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
+/** Does an item show under a filter? The photo reel only shows in Photo. */
+export function passesFilter(item, filter) {
+  if (item.kind === 'reel') return item.reelOf === 'photo' ? filter === 'photo' : filter !== 'photo';
+  return filter === 'all' || item.type === filter;
+}
+
 /** Spacing and sizes for one viewport. */
 function metrics(vw, vh) {
   const mobile = vw <= MOBILE_MAX;
@@ -38,27 +48,35 @@ function metrics(vw, vh) {
   const colW = (vw - 2 * gut) / cols;
   const pw = mobile ? colW * 0.84 : Math.min(colW * 0.8, 260);
   return {
-    mobile,
-    cols,
-    gut,
-    colW,
+    mobile, cols, gut, colW,
     filmW: mobile ? vw - 2 * gut : Math.min(pw * 2.8, vw * 0.46),
+    // Film-only view: films larger still.
+    bigFilmW: mobile ? vw - 2 * gut : Math.min(vw * 0.5, vh * 0.62 * (16 / 9)),
+    reelW: mobile ? vw * 0.62 : Math.min(vw * 0.3, 460),
     photoW: mobile ? colW * 0.88 : vw * 0.175,
-    // Clear space between two clusters.
     clusterGap: mobile ? vh * 0.26 : vh * 0.34,
-    // Air between two photos in the same column.
     photoGap: mobile ? vh * 0.07 : vh * 0.17,
   };
 }
 
-/** One film tile, toward the left or the right of the screen. */
-function placeFilm(tile, seed, y, vw, m) {
+function placeReel(tile, y, vw, m) {
+  const w = m.reelW;
+  return [{ x: (vw - w) / 2, y, w, h: w / tile.aspectRatio }];
+}
+
+/** One film tile. `nth` counts films, for the left/right alternation. */
+function placeFilm(tile, seed, y, vw, m, big, nth) {
+  if (big) {
+    const w = m.bigFilmW * (0.88 + rnd(seed + 6) * 0.12);
+    const room = vw - 2 * m.gut - w;
+    const x = m.mobile ? m.gut : m.gut + room * (nth % 2 ? 0.03 + rnd(seed) * 0.1 : 0.87 + rnd(seed) * 0.1);
+    return [{ x, y, w, h: w / tile.aspectRatio }];
+  }
   const w = m.filmW;
-  const h = w / tile.aspectRatio;
   const x = m.mobile
     ? m.gut
     : clamp(m.gut + (rnd(seed) > 0.5 ? 0.07 : 0.6) * (vw - 2 * m.gut - w), m.gut, vw - m.gut - w);
-  return [{ x, y, w, h }];
+  return [{ x, y, w, h: w / tile.aspectRatio }];
 }
 
 /**
@@ -91,37 +109,50 @@ function placePhotos(tiles, pi, y, vw, vh, m) {
   });
 }
 
+function placeItem(item, ii, y, vw, vh, m, filter, nth) {
+  if (item.kind === 'reel') return placeReel(item.tiles[0], y, vw, m);
+  if (item.type === 'film') return placeFilm(item.tiles[0], ii * 17 + 3, y, vw, m, filter === 'film', nth);
+  return placePhotos(item.tiles, ii, y, vw, vh, m);
+}
+
 /**
- * @param {Array<{type:string, tiles:Array<{aspectRatio:number}>}>} projects
- * @param {{vw:number, vh:number}} viewport
+ * @param {Array<{kind?:string, type:string, reelOf?:string, tiles:Array<{aspectRatio:number}>}>} items
+ * @param {{vw:number, vh:number, filter?:string}} options
  * @returns {{
  *   mobile:boolean,
- *   tiles:Array<{project:number, tile:number, x:number, y:number, w:number, h:number}>,
- *   clusters:Array<{project:number, top:number, bottom:number}>,
+ *   tiles:Array<{item:number, tile:number, x:number, y:number, w:number, h:number}>,
+ *   clusters:Array<{item:number, top:number, bottom:number}>,
  *   H:number,   // height of one lap
  *   M:number,   // margin: how far above the screen a tile is still drawn
  * }}
  */
-export function computeWallLayout(projects, { vw, vh }) {
+export function computeWallLayout(items, { vw, vh, filter = 'all' }) {
   const m = metrics(vw, vh);
   const tiles = [];
   const clusters = [];
-  const firstTop = vh * 0.2;
-  let y = firstTop;
+  let y = vh * 0.2;
+  let firstTop = y;
   let maxH = 0;
+  let films = 0;
 
-  projects.forEach((p, pi) => {
-    if (!p.tiles?.length) return;
-    const rects = p.type === 'film'
-      ? placeFilm(p.tiles[0], pi * 17 + 3, y, vw, m)
-      : placePhotos(p.tiles, pi, y, vw, vh, m);
+  items.forEach((item, ii) => {
+    if (!item.tiles?.length || !passesFilter(item, filter)) return;
+    if (item.kind !== 'reel' && item.type === 'film') films++;
+    let rects = placeItem(item, ii, y, vw, vh, m, filter, films);
+    // The first cluster, when it is a reel, sits in the middle of the screen.
+    if (!clusters.length && item.kind === 'reel') {
+      const dy = (vh - rects[0].h) / 2 - y;
+      rects = rects.map((r) => ({ ...r, y: r.y + dy }));
+      y += dy;
+      firstTop = y;
+    }
     let bottom = y;
     rects.forEach((r, ti) => {
-      tiles.push({ project: pi, tile: ti, ...r });
+      tiles.push({ item: ii, tile: ti, ...r });
       bottom = Math.max(bottom, r.y + r.h);
       maxH = Math.max(maxH, r.h);
     });
-    clusters.push({ project: pi, top: y, bottom });
+    clusters.push({ item: ii, top: y, bottom });
     y = bottom + m.clusterGap;
   });
 

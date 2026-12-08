@@ -21,13 +21,14 @@ import { buildTile, easeRect, snapRect, setHidden, writeTile, rectPath } from '.
 import { createMotion } from './motion';
 import { createHero } from './hero';
 import { createSlideshow } from './slideshow';
+import { createIntro } from './intro';
 
 const EASE_SCROLL = 0.1;
 const EASE_LAYOUT = 0.14; // tiles moving to new places after a filter switch
 
 export function createWall(stage, content, opts = {}) {
   const { items, bio = [] } = content;
-  const { reduceMotion = false, canHover = false, onOpen = null, initial = {} } = opts;
+  const { reduceMotion = false, canHover = false, onOpen = null, initial = {}, intro: playIntro = false, onIntroEnd = null } = opts;
   const title = createTitle(stage);
   const media = createMediaManager({ dpr: window.devicePixelRatio || 1, reduceMotion });
   const tiles = [];
@@ -47,10 +48,11 @@ export function createWall(stage, content, opts = {}) {
   const motion = createMotion({ reduceMotion, smooth });
   const hasReel = items.some((it) => it.kind === 'reel');
   const hero = createHero(stage, {
-    bio, reduceMotion, open: hasReel && !initial.heroClosed,
+    bio, reduceMotion, open: hasReel && !initial.heroClosed && !(playIntro && !reduceMotion),
     getReelVideo: () => S.reel?.video || null,
   });
   const slideshow = createSlideshow({ reduceMotion });
+  let intro = null; // the loader, while it runs (S2)
 
   function layout(snap) {
     const oldH = S.L?.H;
@@ -84,6 +86,7 @@ export function createWall(stage, content, opts = {}) {
   /** Move the scroll target; the top of the wall stops it (or opens the hero). */
   function push(d) {
     if (!S.inputOn) return;
+    if (intro?.on) { intro.end(); return; } // any input skips the loader
     const base = lapBase();
     if (S.reel && hero.consume(d, S, base)) {
       if (hero.isOpen()) S.target = base;
@@ -102,11 +105,12 @@ export function createWall(stage, content, opts = {}) {
     const { H, M } = S.L;
     const y0 = mod(tl.cy - S.scroll + M, H) - M;
     const p = motion.drift(tl, tl.cx, y0, S, magnet, dt);
-    let r = { x: p.x, y: p.y, w: tl.cw, h: tl.ch };
+    let r = { x: p.x, y: p.y, w: tl.cw, h: tl.ch, opacity: 1 };
+    if (intro?.on) r = intro.tile(tl, r, S.now);
     if (tl === S.reel && hero.e > 0) {
-      r = hero.reelRect(r.x, r.y, r.w, r.h, S);
+      r = { ...hero.reelRect(r.x, r.y, r.w, r.h, S), opacity: r.opacity };
       tl.el.style.zIndex = '20';
-    } else if (tl.item.kind === 'reel') {
+    } else if (tl.item.kind === 'reel' && !intro?.on) {
       tl.el.style.zIndex = '';
     }
     return r;
@@ -122,8 +126,9 @@ export function createWall(stage, content, opts = {}) {
     if (tl.item.slides) slideshow.update(tl, onScreen && tl.on);
     setHidden(tl, !drawn);
     if (!drawn) return;
+    const opacity = r.opacity;
     r = motion.hover(tl, r, S, dt);
-    writeTile(tl, r.x, r.y, r.w, r.h);
+    writeTile(tl, r.x, r.y, r.w, r.h, opacity);
     if (tl.on && onScreen) S.rects.push({ ...r, path: rectPath(r.x, r.y, r.w, r.h) });
     const cross = tl.on && title.visible() && title.crosses(r.x, r.y, r.w, r.h);
     if (cross !== tl.copyOn) {
@@ -136,20 +141,22 @@ export function createWall(stage, content, opts = {}) {
   function frame(now) {
     const dt = Math.min(0.1, (now - (S.last || now)) / 1000);
     S.last = now;
+    S.now = now;
     S.scroll += (S.target - S.scroll) * smooth(EASE_SCROLL, dt);
     if (Math.abs(S.target - S.scroll) < 0.05) S.scroll = S.target;
-    const e = hero.update(dt, now);
+    const introOn = !!intro?.on;
+    const e = introOn ? hero.set(intro.heroAt(now)) : hero.update(dt, now);
     const cl = clusterAt(S.L.clusters, S.L.H, S.scroll + S.vh / 2);
-    const item = cl ? items[cl.item] : null;
+    const item = cl && !introOn ? items[cl.item] : null;
     title.set(item && item.kind !== 'reel' ? item : null);
     // The title gives way to the bio while the showreel fills the screen.
-    title.setOpacity(Math.max(0, Math.min(1, 1 - e * 3)));
-    motion.setEnabled(e < 0.01);
+    title.setOpacity(introOn ? 0 : Math.max(0, Math.min(1, 1 - e * 3)));
+    motion.setEnabled(e < 0.01 && !introOn);
     const magnet = motion.updateDrift(S, dt);
     motion.beginFrame();
     S.rects = [];
     for (const tl of tiles) drawTile(tl, dt, magnet);
-    hero.drawBio(S, S.rects, true);
+    hero.drawBio(S, S.rects, !introOn || intro.bioVisible(now));
     S.raf = requestAnimationFrame(frame);
   }
 
@@ -158,6 +165,7 @@ export function createWall(stage, content, opts = {}) {
     const el = e.target.closest('.wall-tile');
     if (!el) return;
     e.preventDefault();
+    if (intro?.on) { intro.end(); return; }
     if (input.dragged()) return;
     const tl = tiles.find((t) => t.el === el);
     if (!tl) return;
@@ -173,15 +181,26 @@ export function createWall(stage, content, opts = {}) {
     push,
     viewportHeight: () => S.vh,
     onMouse: canHover ? (x, y, on) => Object.assign(S.mouse, { x, y, on }) : null,
-    onResize: () => layout(true),
+    onResize: () => { intro?.end(); layout(true); },
     enabled: () => S.inputOn,
   });
   stage.addEventListener('click', onClick);
+  if (playIntro && !reduceMotion && S.reel) {
+    intro = createIntro({
+      tiles, S,
+      preload: (tl) => media.update(tl, true, false, false),
+      onEnd: () => { hero.set(1); stage.classList.remove('is-intro'); onIntroEnd?.(); },
+    });
+    stage.classList.add('is-intro');
+  } else if (playIntro) {
+    onIntroEnd?.(); // reduced motion: the wall just fades in (CSS), nothing to deal
+  }
   S.raf = requestAnimationFrame(frame);
 
   return {
     destroy() {
       cancelAnimationFrame(S.raf);
+      intro?.cancel();
       input.detach();
       stage.removeEventListener('click', onClick);
       title.destroy();
@@ -201,7 +220,7 @@ export function createWall(stage, content, opts = {}) {
     state: () => ({ scroll: S.target, filter: S.filter, heroClosed: !hero.isOpen() }),
     // For tests and debugging.
     debug: () => ({
-      scroll: S.scroll, target: S.target, H: S.L.H, filter: S.filter, hero: hero.e,
+      scroll: S.scroll, target: S.target, H: S.L.H, filter: S.filter, hero: hero.e, intro: !!intro?.on,
       title: title.current()?.slug ?? null, playing: media.playingCount(),
       shown: items.filter((it) => it.kind !== 'reel' && passesFilter(it, S.filter)).length,
     }),

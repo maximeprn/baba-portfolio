@@ -99,11 +99,22 @@ export function createHero(stage, { bio, open, reduceMotion, getReelVideo }) {
     if (H.target > 0 && H.target < 1 && now - H.lastInput > SETTLE_MS) H.target = H.target >= 0.5 ? 1 : 0;
     H.e += (H.target - H.e) * (reduceMotion ? 1 : 1 - Math.pow(1 - EASE_INTRO, dt * 60));
     if (Math.abs(H.target - H.e) < 0.0008) H.e = H.target;
+    return applyState();
+  }
+
+  function applyState() {
     const big = H.e > 0.5;
     stage.classList.toggle('is-hero', big);
     sound.hidden = !big || !getReelVideo(); // the photo reel has no sound
     if (!big && soundOn) sound.click(); // closing the hero mutes the reel again
     return H.e;
+  }
+
+  /** Drive the hero from outside (the loader's final grow). */
+  function set(e) {
+    H.e = e;
+    H.target = e;
+    return applyState();
   }
 
   /** The reel's rectangle, between its tile and the full screen. */
@@ -151,7 +162,7 @@ export function createHero(stage, { bio, open, reduceMotion, getReelVideo }) {
     isOpen: () => H.target > 0,
     open() { H.target = 1; },
     close() { H.target = 0; H.e = 0; },
-    layout, consume, update, reelRect, drawBio,
+    layout, consume, update, set, reelRect, drawBio,
     destroy() { /* DOM is removed with the stage */ },
   };
 }

@@ -10,6 +10,8 @@ const waitHero = (page, v) => page.waitForFunction((want) => window.__wall?.debu
 
 test.describe('Wall showreel opening', () => {
   test.beforeEach(async ({ page }) => {
+    // The loader has its own tests; start as if it already played.
+    await page.addInitScript(() => sessionStorage.setItem('wall:intro-played', '1'));
     await page.goto('/wall');
     await page.waitForFunction(() => !!window.__wall);
   });

@@ -40,3 +40,11 @@
 - **Saved state:** closing the showreel and the scroll position are kept for the session, so coming back from a project lands in the same place.
 - **Test switch:** `/wall?skipIntro=1` opens with the showreel closed and no loader, nothing saved.
 - **Rejected:** fading the title text (the mockup review confirmed instant switches); a sound button on the photo reel (it has no sound).
+
+## 2026-12-08 — S2 loader
+- **Decision:** the mockup's intro (stack wiped in, cards dealt to their places, rest of the wall fading in nearest first, showreel growing to full screen) runs on the wall's real tiles, so nothing is swapped at the end.
+- **Length:** the stack is capped (10 cards desktop, 6 phone, spread over the wall order) and the whole timeline is scaled to a budget: 2.9 s desktop, 1.9 s phone (unit-tested). With all 22 photo projects the mockup timings would run about 5 s.
+- **Once per session:** marked as played when it ends, not when it starts, because React's dev double mount would otherwise mark it before it runs.
+- **Skippable:** any wheel, key, touch, click or resize ends it on the open showreel.
+- **Reduced motion:** no stack or deal; the wall fades in on the open showreel.
+- **Rejected:** a separate overlay of cloned cards (needs a hand-over to the real tiles at the end, which shows as a flicker).

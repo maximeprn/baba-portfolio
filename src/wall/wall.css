@@ -165,3 +165,12 @@ a.wall-tile { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .wall-bio p { transition: opacity 0.3s ease; transform: none; }
 }
+
+/* ── Loader (S2) ──────────────────────────────────────────── */
+.wall-stage.is-intro .wall-tile { transition: none; }
+.wall-stage.is-intro { cursor: progress; }
+/* Reduced motion: no stack or deal, the wall just fades in on the showreel. */
+@media (prefers-reduced-motion: reduce) {
+  .wall-stage { animation: wall-fade-in 0.4s ease-out; }
+}
+@keyframes wall-fade-in { from { opacity: 0; } }

@@ -6,6 +6,7 @@
  * animation loop (src/wall/engine.js), because 127 tiles moved every frame
  * through React state would stutter.
  *
+ * The loader (S2) plays on the first visit of a browser session.
  * `?skipIntro=1` opens the wall with the showreel closed and no loader
  * (used by the browser tests, and handy when working on the wall).
  */
@@ -15,7 +16,7 @@ import { Helmet } from 'react-helmet-async';
 import { projects, showreel, heroPhotos, heroOverlay } from '../sanity/loader';
 import { createWall } from '../wall/engine';
 import { buildWallContent } from '../wall/items';
-import { loadWallState, saveWallState } from '../wall/state';
+import { loadWallState, saveWallState, introPlayed, markIntroPlayed } from '../wall/state';
 import '../wall/wall.css';
 
 const CONTENT = buildWallContent({ projects, showreel, heroPhotos, heroOverlay });
@@ -35,8 +36,11 @@ export default function Wall() {
     html.style.overflow = 'hidden';
 
     const skip = skipIntroRequested();
-    const saved = skip ? null : loadWallState();
-    const initial = skip ? { heroClosed: true } : saved || {};
+    // The loader plays once per browser session, on the first visit.
+    // Marked as played when it ends (not here: React's dev double mount
+    // would otherwise mark it before it ever runs).
+    const playIntro = !skip && !introPlayed();
+    const initial = skip ? { heroClosed: true } : playIntro ? {} : loadWallState();
 
     let wall = null;
     try {
@@ -44,6 +48,8 @@ export default function Wall() {
         reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         canHover: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
         initial,
+        intro: playIntro,
+        onIntroEnd: markIntroPlayed,
       });
       // Exposed for the browser tests and for debugging in the console.
       window.__wall = wall;

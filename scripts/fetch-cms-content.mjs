@@ -2,7 +2,7 @@
 /**
  * Build-time CMS content fetcher.
  *
- * Reads all four singletons (siteSettings, heroOverlay, showreel, heroPhotos)
+ * Reads the singletons (siteSettings, heroOverlay, showreel, heroPhotos, wall)
  * plus the photoProject and film collections from Sanity, and writes them —
  * with resolved image asset URLs — to src/data/cms.json. The site imports
  * that file at build time so the static bundle ships with content baked in.
@@ -55,6 +55,9 @@ const QUERY = `{
     }
   },
   "heroPhotos":   *[_type == "heroPhotos"   && _id == "heroPhotos"][0],
+  // Wall order (spec S1): just the ids, in Basile's order. Weak references,
+  // so an id may point to nothing; src/utils/projects.js skips those.
+  "wall":         *[_type == "wall"         && _id == "wall"][0]{ "order": projects[]._ref },
   "photoProjects": *[_type == "photoProject"] | order(orderRank asc) {
     _id,
     title,
@@ -62,6 +65,7 @@ const QUERY = `{
     description,
     year,
     client,
+    "clientName": clientRef->name,
     category,
     featured,
     visible,
@@ -85,6 +89,7 @@ const QUERY = `{
     description,
     year,
     client,
+    "clientName": clientRef->name,
     category,
     visible,
     // Two-phase rename (2026-06-12): while the retired collapsed flag is
@@ -156,6 +161,8 @@ function flattenPhotoProject(project) {
     description: project.description ?? '',
     year: project.year ?? null,
     client: project.client ?? '',
+    // Name from the Clients list (spec S1); the new site prefers it.
+    clientName: project.clientName ?? null,
     category: project.category ?? '',
     featured: !!project.featured,
     // visible defaults to true so legacy docs without the field stay shown.
@@ -191,6 +198,7 @@ function flattenFilm(film) {
     description: film.description ?? '',
     year: film.year ?? null,
     client: film.client ?? '',
+    clientName: film.clientName ?? null,
     category: film.category ?? '',
     // visible defaults to true so legacy docs without the field stay shown.
     visible: film.visible !== false,

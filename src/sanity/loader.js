@@ -15,6 +15,7 @@ import cmsData from '../data/cms.json';
 import { heroPhotos as LEGACY_HERO_PHOTOS } from '../data/heroPhotos';
 import { photoProjects as LEGACY_PHOTO_PROJECTS } from '../data/photoProjects';
 import { films as LEGACY_FILMS } from '../data/films';
+import { buildProjects, findProjectBySlug } from '../utils/projects';
 
 // ---------------------------------------------------------------------------
 // Fallbacks (the values previously hardcoded in siteConfig.js / HeroSection.jsx)
@@ -194,6 +195,23 @@ export const films = (() => {
 export const getFeaturedFilms = () => films.filter((f) => f.featured);
 export const getNonFeaturedFilms = () => films.filter((f) => !f.featured);
 export const getFilmBySlug = (slug) => films.find((f) => f.slug === slug);
+
+/**
+ * Projects for the new wall (plan spec S1): films and photo projects in one
+ * list, in the Wall order set in Studio, then newest first. Built from the
+ * same `films` / `photoProjects` as above, so the legacy fallbacks apply
+ * here too. See src/utils/projects.js for the shape and the rules.
+ */
+export const projects = buildProjects(
+  { films, photoProjects, wallOrder: cmsData?.wall?.order ?? null },
+  {
+    warn: (message) => {
+      if (import.meta.env?.DEV) console.warn(`[projects] ${message}`);
+    },
+  },
+);
+
+export const getWallProjectBySlug = (slug) => findProjectBySlug(projects, slug);
 
 /**
  * Returns the social links that are non-null, formatted for display.

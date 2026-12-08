@@ -27,6 +27,13 @@ export const structure = (S, context) =>
   S.list()
     .title('Content')
     .items([
+      // Wall order (singleton) sits on top: it decides what the home wall
+      // shows first, films and photo projects mixed.
+      S.listItem()
+        .title('Wall order')
+        .icon(() => '🧱')
+        .id('wall')
+        .child(S.document().schemaType('wall').documentId('wall')),
       orderableDocumentListDeskItem({
         type: 'film',
         title: 'Films',
@@ -41,6 +48,7 @@ export const structure = (S, context) =>
         S,
         context,
       }),
+      S.documentTypeListItem('client').title('Clients').icon(() => '🏷️'),
       S.divider(),
       ...SINGLETONS.map(({ name, title, icon }) =>
         S.listItem()

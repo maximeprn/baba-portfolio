@@ -1,6 +1,7 @@
 import { defineType, defineField } from 'sanity';
 import { createElement } from 'react';
 import { orderRankField } from '@sanity/orderable-document-list';
+import { isUniqueProjectSlug } from '../lib/isUniqueProjectSlug';
 
 /**
  * Film — a single film/video project shown on the homepage (/).
@@ -113,9 +114,9 @@ export const film = defineType({
     defineField({
       name: 'slug',
       title: 'Slug (URL)',
-      description: 'Auto-generates from the title. Click "Generate" if you change the title later.',
+      description: 'Auto-generates from the title. Click "Generate" if you change the title later. Must differ from every other film and photo project: on the new site each one lives at /slug.',
       type: 'slug',
-      options: { source: 'title', maxLength: 96 },
+      options: { source: 'title', maxLength: 96, isUnique: isUniqueProjectSlug },
       group: 'content',
       validation: (Rule) => Rule.required(),
     }),
@@ -138,8 +139,19 @@ export const film = defineType({
       validation: (Rule) => Rule.min(2000).max(2100).integer(),
     }),
     defineField({
-      name: 'client',
+      name: 'clientRef',
       title: 'Client',
+      description:
+        'Pick from the Clients list (or create one) so every project spells the client the same way. The new site uses this one.',
+      type: 'reference',
+      to: [{ type: 'client' }],
+      fieldset: 'story',
+      group: 'content',
+    }),
+    defineField({
+      name: 'client',
+      title: 'Client (old free text)',
+      description: 'Kept while the current site still reads it. The new site uses the Client picked above when there is one.',
       type: 'string',
       fieldset: 'story',
       group: 'content',

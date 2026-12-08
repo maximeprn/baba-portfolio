@@ -10,6 +10,7 @@
     "vercel-build": "bash scripts/vercel-build.sh",
     "preview": "vite preview",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "test:unit": "node --test tests/unit/*.unit.mjs",
     "cms:seed": "node scripts/seed-cms.mjs",
     "cms:fetch": "node scripts/fetch-cms-content.mjs",
     "cms:watch": "node scripts/watch-cms.mjs",

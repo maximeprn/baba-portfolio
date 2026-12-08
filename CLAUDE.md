@@ -19,6 +19,7 @@ npm run dev
 - `npm run preview` — Preview production build locally
 - `npm run lint` — ESLint check (zero warnings policy)
 - `npx playwright test` — Run E2E tests
+- `npm run test:unit` — Unit tests for the project builder (`node --test`, no browser)
 - `npm run cms:fetch` — Pull latest published content from Sanity → `src/data/cms.json` (read-only, no token)
 - `npm run cms:watch` — Live-reload local dev when Sanity content changes (run alongside `npm run dev`; WebSocket subscription)
 - `npm run cms:seed` — Idempotent seed of the 3 site singletons (siteSettings, heroOverlay, showreel). Run ONCE for a fresh project or to reset. Needs `SANITY_WRITE_TOKEN`.
@@ -75,7 +76,8 @@ src/
     └── fluidScale.js    # Shared clamp() helper for fluid typography
 
 sanity/
-├── schemas/             # siteSettings, heroOverlay, showreel
+├── schemas/             # singletons, collections, wall, client
+├── lib/                 # isUniqueProjectSlug (slug unique across film + photoProject)
 └── desk/structure.js    # Pinned singleton document IDs
 
 scripts/
@@ -146,18 +148,22 @@ Workflow:
 
 Current filter (matches every schema type defined in [sanity/schemas/index.js](sanity/schemas/index.js)):
 ```groq
-_type in ["siteSettings", "heroOverlay", "showreel", "heroPhotos", "photoProject", "film"]
+_type in ["siteSettings", "heroOverlay", "showreel", "heroPhotos", "photoProject", "film", "wall", "client"]
 ```
 
 ### Schema
 
-Four singletons + two collections:
+Five singletons + three collections:
+- **`wall`** (singleton, "Wall order") — hand-ordered mixed list of weak references to films and photo projects. Drives the order of `projects` in `src/sanity/loader.js`. Projects not in the list follow, newest first. Empty/missing → whole wall is newest first.
+- **`client`** (collection, "Clients") — one document per client name. Films and photo projects point to it via `clientRef`; the old free-text `client` string stays as a fallback ("Client (old free text)").
 - **`siteSettings`** (singleton) — artist name, SEO, social URLs, footer copyright, nav style + link sizes, Display group (featured-section title-hover effect + scope, photo-preview mobile breakpoint — site-wide, default 1349)
 - **`heroOverlay`** (singleton) — array of floating text items (bio, clients, phone, email…). Per item: anchor (fixed-inset position — no offsets), text style + size (with optional per-screen phone/tablet sizes), link, grouping, mobile-visibility. Fields split Basics / Advanced with plain-language labels. Mobile auto-arranges into nav-safe zones (see Hero overlay model below)
 - **`showreel`** (singleton) — Vimeo URL + hero video file path
 - **`heroPhotos`** (singleton) — array of uploaded images for the Photos page slideshow
 - **`photoProject`** (collection) — one document per photo project. Fields grouped into "Content" (title, slug, description, year, client, category, photos, visible, featured) and "Layout (advanced)" (previewPattern, previewPhotoIndices) so Basile sees the editable content fields by default and can drill into layout knobs when needed. `visible: false` hides the project from the public Photos page without unpublishing the document. The preview-photos fields use a slot-count-driven editor ([sanity/components/PreviewIndicesInput.jsx](sanity/components/PreviewIndicesInput.jsx)): a miniature of the chosen pattern with one clickable slot per photo, auto-normalized so the indices array can never disagree with the pattern's slot count. Mobile preview defaults for new projects: pattern 10, photos [0]. The mobile breakpoint is NOT per-project — it lives in `siteSettings.photoPreviewMobileBreakpoint` (default 1349); the old `previewMobileBreakpoint` field is retired-hidden.
 - **`film`** (collection) — one document per film. Tab groups mirror photoProject: "Content" (identity → story → credits → video (Mux preview + Vimeo modal URL) → display (visible + featured), with fieldsets for visual rhythm) and "Advanced (overrides)" (thumbnail, aspect ratio — the ratio is a named-preset dropdown, e.g. "16:9 — widescreen (1.78)"). `featured: true` → large homepage card; `false` → "Other Projects" row (same vocabulary as photoProject; renamed from the inverted `collapsed` on 2026-06-12 — see [.mdd/docs/10-cms-films.md](.mdd/docs/10-cms-films.md) for the two-phase migration). Cards on the homepage alternate left/right by row index — no per-document or per-site alignment knob. Autoplaying preview video is stored in Mux via `sanity-plugin-mux-input` — drag-and-drop in Studio, Mux transcodes to ABR HLS and serves via its own CDN (does NOT consume Vercel Fast Data Transfer). Aspect ratio and thumbnail default to Mux's auto-probed values; the schema fields are overrides you set only when you want to force a different shape or a specific poster frame. `credits` is a flat array of `{side, role, name}` rows; the runtime rebuilds the `{left:[], right:[]}` shape expected by components.
+
+**Unified project list:** `src/utils/projects.js` (`buildProjects`) merges visible films + photo projects into one ordered list (`projects` export of the loader) with client, title, year, type, URL and tiles. Slugs are unique across both types (Studio check); the builder still suffixes `-film` / `-photos` if a clash or reserved slug slips through. A client equal to the title is dropped.
 
 Field reference: see `sanity/schemas/*.js` for canonical definitions. Singletons are enforced via `sanity/desk/structure.js` + action filters in `sanity.config.js`. Both collections (`photoProject`, `film`) use `@sanity/orderable-document-list` and are sorted by `orderRank` ascending.
 

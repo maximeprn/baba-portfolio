@@ -18,7 +18,7 @@ import { schemaTypes } from './sanity/schemas';
 import { structure } from './sanity/desk/structure';
 import DeployTool from './sanity/tools/DeployTool';
 
-const SINGLETON_TYPES = ['siteSettings', 'heroOverlay', 'showreel', 'heroPhotos'];
+const SINGLETON_TYPES = ['siteSettings', 'heroOverlay', 'showreel', 'heroPhotos', 'wall'];
 
 export default defineConfig({
   name: 'baba-portfolio',

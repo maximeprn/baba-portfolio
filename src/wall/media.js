@@ -17,11 +17,42 @@ const loadHls = () => {
   hlsModule ??= import('hls.js').then((m) => m.default);
   return hlsModule;
 };
+// Detect WebKit/Safari so we prefer Apple's hardware-accelerated native HLS
+// (AVFoundation) over JavaScript hls.js ManagedMediaSource, and keep concurrent
+// decoders lighter on WebKit.
+const isWebKit = () =>
+  typeof navigator !== 'undefined'
+  && /AppleWebKit/i.test(navigator.userAgent)
+  && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/i.test(navigator.userAgent);
+
 // What Hls.isSupported() checks, readable before the library has loaded.
 const canUseMediaSource = () =>
   typeof window !== 'undefined' && Boolean(window.MediaSource || window.ManagedMediaSource);
 
 export const MAX_PLAYING = 3;
+
+const MUX_STREAM_RE = /stream\.mux\.com\/([^.?/]+)\.m3u8/i;
+
+/** Lightweight Mux animated WebP loop for the 4×3 film contact sheet. */
+export function animatedPreviewUrl(streamUrl, { width = 360, fps = 12, start = 0, end = 4 } = {}) {
+  if (!streamUrl) return '';
+  const m = String(streamUrl).match(MUX_STREAM_RE);
+  if (!m) return '';
+  return `https://image.mux.com/${m[1]}/animated.webp?width=${width}&fps=${fps}&start=${start}&end=${end}`;
+}
+
+/** Cap wall film preview streams to 480p (showreel & project pages keep full resolution). */
+export function wallStreamUrl(streamUrl, maxResolution = '480p') {
+  if (!streamUrl || !maxResolution) return streamUrl || '';
+  if (!MUX_STREAM_RE.test(String(streamUrl))) return streamUrl;
+  try {
+    const u = new URL(streamUrl);
+    if (!u.searchParams.has('max_resolution')) u.searchParams.set('max_resolution', maxResolution);
+    return u.toString();
+  } catch {
+    return streamUrl;
+  }
+}
 
 /** Ask the image CDN for a picture about as wide as it is drawn. */
 export function sizedImageUrl(src, cssWidth, dpr = 1) {
@@ -58,9 +89,15 @@ export function startClip(video, streamUrl, onPlaying) {
     const p = video.play();
     if (p?.catch) p.catch(() => { /* autoplay refused: the poster stays */ });
   };
-  // hls.js first: some Chromium builds answer "maybe" to the HLS type but
-  // then fail to play it. Native HLS only where hls.js can't run (old iOS).
-  if (canUseMediaSource()) {
+  // On Safari/WebKit, prefer native hardware-accelerated HLS (AVFoundation)
+  // over JS hls.js ManagedMediaSource — dramatically smoother during scroll.
+  // On Chromium/Firefox, use hls.js first (some Chromium builds answer "maybe"
+  // to the HLS MIME type without actually playing it).
+  const preferNative = isWebKit() && video.canPlayType('application/vnd.apple.mpegurl');
+  if (preferNative) {
+    video.src = streamUrl;
+    play();
+  } else if (canUseMediaSource()) {
     loadHls()
       .then((Hls) => {
         if (stopped) return;
@@ -95,6 +132,7 @@ export function startClip(video, streamUrl, onPlaying) {
  */
 export function createMediaManager({ dpr = 1, reduceMotion = false } = {}) {
   let playing = 0;
+  const maxPlaying = isWebKit() ? 2 : MAX_PLAYING;
 
   /**
    * near: within about a screen (load the picture).
@@ -102,15 +140,45 @@ export function createMediaManager({ dpr = 1, reduceMotion = false } = {}) {
    * drawn: still inside the drawn band around the screen. A clip only stops
    * once its tile leaves that band, so the cursor drift nudging a tile past
    * the edge does not restart it.
+   * sheetPreview: show the lightweight Mux animated WebP loop inside the 4×3 contact sheet.
    */
-  function update(tile, near, onScreen, drawn) {
+  function update(tile, near, onScreen, drawn, sheetPreview = false) {
     if (near && !tile.imgSet) {
       tile.imgSet = true;
       tile.img.src = sizedImageUrl(tile.data.src || tile.data.poster, tile.layoutW, dpr);
     }
-    if (!tile.video || reduceMotion || !tile.data.stream || tile.clipUnsupported) return;
-    if (onScreen && !tile.stopClip && playing < MAX_PLAYING) {
-      const stopClip = startClip(tile.video, tile.data.stream, () => tile.el.classList.add('is-playing'));
+    if (!tile.video || reduceMotion || !tile.data.stream) return;
+
+    // Lightweight animated WebP loop while the film sits in the 4×3 contact sheet.
+    const wantPreview = Boolean(sheetPreview && drawn && tile.item.kind !== 'reel');
+    if (wantPreview) {
+      if (!tile.previewEl) {
+        const previewSrc = animatedPreviewUrl(tile.data.stream);
+        if (previewSrc) {
+          const pImg = document.createElement('img');
+          pImg.className = 'wall-tile-preview';
+          pImg.alt = '';
+          pImg.decoding = 'async';
+          pImg.draggable = false;
+          pImg.addEventListener('load', () => pImg.classList.add('is-ready'), { once: true });
+          pImg.src = previewSrc;
+          tile.el.insertBefore(pImg, tile.video);
+          tile.previewEl = pImg;
+          tile.previewOn = true;
+        }
+      } else if (!tile.previewOn) {
+        tile.previewOn = true;
+        tile.previewEl.style.display = '';
+      }
+    } else if (tile.previewEl && tile.previewOn) {
+      tile.previewOn = false;
+      tile.previewEl.style.display = 'none';
+    }
+
+    if (tile.clipUnsupported) return;
+    if (onScreen && !tile.stopClip && playing < maxPlaying) {
+      const url = tile.item.kind === 'reel' ? tile.data.stream : wallStreamUrl(tile.data.stream);
+      const stopClip = startClip(tile.video, url, () => tile.el.classList.add('is-playing'));
       if (!stopClip) {
         tile.clipUnsupported = true;
         return;

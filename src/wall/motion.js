@@ -57,14 +57,15 @@ export function createMotion({ reduceMotion, smooth }) {
     return { x: x + pan * tl.wt, y: y + panY * tl.wt };
   }
 
-  /** Grow the tile under the pointer. */
+  /** Grow the tile under the pointer and flag it as hovered (only when hover is armed by real mouse movement). */
   function hoverRect(tl, r, S, dt) {
     let { x, y, w, h } = r;
-    if (enabled && tl.on && S.mouse.on && !reduceMotion) {
+    if (enabled && tl.on && S.mouse.on && S.mouse.hoverOn) {
       const m = S.mouse;
       if (m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h) hoverNext = tl;
     }
-    const want = hover === tl ? HOVER_SCALE : 1;
+    tl.hovered = hover === tl;
+    const want = tl.hovered && !reduceMotion ? HOVER_SCALE : 1;
     tl.hs += (want - tl.hs) * smooth(EASE_HOVER, dt);
     if (Math.abs(tl.hs - 1) < 0.0005) tl.hs = 1;
     if (tl.hs !== 1) {
@@ -73,7 +74,7 @@ export function createMotion({ reduceMotion, smooth }) {
       w *= tl.hs;
       h *= tl.hs;
     }
-    const hz = tl.hs > 1.004;
+    const hz = tl.hovered || tl.hs > 1.004;
     if (hz !== tl.hz) {
       tl.hz = hz;
       if (tl.item.kind !== 'reel') tl.el.style.zIndex = hz ? '6' : '';

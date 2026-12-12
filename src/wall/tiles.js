@@ -64,14 +64,39 @@ export function snapRect(tl) {
 export function setHidden(tl, hidden) {
   if (tl.hidden === hidden) return;
   tl.hidden = hidden;
-  tl.el.style.visibility = hidden ? 'hidden' : '';
+  tl.el.classList.toggle('is-hidden', hidden);
 }
 
-/** Write size, position and opacity; only when a value changed. */
+/**
+ * Write size, position and opacity; only when a value changed.
+ * When `w/h` is a uniform scale of the tile's layout box (film contact-sheet
+ * unfold, hover zoom), animate purely via GPU `scale()` so Safari/WebKit never
+ * triggers per-frame layout or video-surface reallocation.
+ */
 export function writeTile(tl, x, y, w, h, opacity = 1, extra = '') {
-  const sw = w.toFixed(1);
-  const sh = h.toFixed(1);
-  const st = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${extra}`;
+  const baseW = tl.lw > 0 ? tl.lw : w;
+  const baseH = tl.lh > 0 ? tl.lh : h;
+  const sx = w / baseW;
+  const sy = h / baseH;
+  const uniform = (!tl.copyOn || tl.covered) && Math.abs(sx - sy) < 0.02;
+  let sw;
+  let sh;
+  let st;
+  if (uniform) {
+    sw = baseW.toFixed(1);
+    sh = baseH.toFixed(1);
+    if (Math.abs(sx - 1) < 0.001) {
+      st = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${extra}`;
+    } else {
+      const tx = x + (w - baseW) / 2;
+      const ty = y + (h - baseH) / 2;
+      st = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0)${extra} scale(${sx.toFixed(4)})`;
+    }
+  } else {
+    sw = w.toFixed(1);
+    sh = h.toFixed(1);
+    st = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${extra}`;
+  }
   const op = opacity >= 1 ? '' : opacity.toFixed(3);
   if (sw !== tl.sw) { tl.sw = sw; tl.el.style.width = `${sw}px`; }
   if (sh !== tl.sh) { tl.sh = sh; tl.el.style.height = `${sh}px`; }

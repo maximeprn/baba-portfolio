@@ -7,16 +7,18 @@
  * through React state would stutter. React does render what changes rarely:
  * the bars (S12), the All / Film / Photo switch (S6) and the Index (S7).
  *
- * The loader (S2) plays on the first visit of a browser session.
+ * The loader (S2) plays on every page load / hard reload, and skips when
+ * returning from a project page inside the same app session.
  * `?skipIntro=1` opens the wall with the showreel closed and no loader
  * (used by the browser tests, and handy when working on the wall).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 import { projects, showreel, heroPhotos, heroOverlay } from '../sanity/loader';
+import { useOneShotState } from '../components/project/useMorph';
 import { createWall } from '../wall/engine';
 import { buildWallContent } from '../wall/items';
 import { loadWallState, saveWallState, introPlayed, markIntroPlayed } from '../wall/state';
@@ -29,24 +31,41 @@ const CONTENT = buildWallContent({ projects, showreel, heroPhotos, heroOverlay }
 
 /** How this visit starts: decided once per mount. */
 function bootState() {
-  const skip = new URLSearchParams(window.location.search).get('skipIntro') === '1';
+  const params = new URLSearchParams(window.location.search);
+  const skip = params.get('skipIntro') === '1';
+  // Optional A/B query params for testing:
+  //   ?titleMode=over|behind      ?titleSwitch=midpoint|after
+  const titleMode = params.get('titleMode');
+  const titleBehindMedia = titleMode === 'over' ? false : titleMode === 'behind' ? true : undefined;
+  const titleSwitch = params.get('titleSwitch');
+  const titleSwitchAfterLastImage = titleSwitch === 'midpoint' ? false : titleSwitch === 'after' ? true : undefined;
   // Marked as played when it ends (not here: React's dev double mount
   // would otherwise mark it before it ever runs).
   const playIntro = !skip && !introPlayed();
   const initial = skip ? { heroClosed: true } : playIntro ? {} : loadWallState();
-  return { skip, playIntro, initial };
+  return { skip, playIntro, initial, titleBehindMedia, titleSwitchAfterLastImage };
 }
 
-const morphState = (rect, src) => ({
-  morph: { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, src },
-});
+function openProjectState(rect, src, siblings = [], tileIndex = 0) {
+  const state = { heroIndex: Number.isInteger(tileIndex) ? tileIndex : 0 };
+  if (rect && src) {
+    state.morph = {
+      rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      src,
+      siblings,
+      tileIndex: state.heroIndex,
+    };
+  }
+  return state;
+}
 
-function useWallEngine(stageRef, chrome, boot) {
+function useWallEngine(stageRef, chrome, boot, returnMorph) {
   const wallRef = useRef(null);
   const navigate = useNavigate();
   // The wall is created once; it reaches the latest navigate through a ref.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
+  const returnMorphRef = useRef(returnMorph);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -63,8 +82,15 @@ function useWallEngine(stageRef, chrome, boot) {
         intro: boot.playIntro,
         onIntroEnd: markIntroPlayed,
         chrome,
-        // A tile opens its project; the picture morphs into the page (S8).
-        onOpen: (item, rect, src) => navigateRef.current(item.url, { state: morphState(rect, src) }),
+        returnMorph: returnMorphRef.current,
+        titleBehindMedia: boot.titleBehindMedia,
+        titleSwitchAfterLastImage: boot.titleSwitchAfterLastImage,
+        // A tile or title opens its project; a visible tile morphs into the page (S8)
+        // and stays promoted as the hero photo on the project page.
+        onOpen: (item, rect, src, siblings, tileIndex) => navigateRef.current(
+          item.url,
+          { state: openProjectState(rect, src, siblings, tileIndex) },
+        ),
       });
       wallRef.current = wall;
       window.__wall = wall; // for the browser tests and the console
@@ -85,18 +111,23 @@ function useWallEngine(stageRef, chrome, boot) {
 
 export default function Wall() {
   const stageRef = useRef(null);
+  const location = useLocation();
+  const returnMorph = useOneShotState(location.state, 'returnMorph');
   const [boot] = useState(bootState);
   // React draws the bars into this node; the engine puts it inside the stage.
   const [chrome] = useState(() => Object.assign(document.createElement('div'), { className: 'wall-chrome' }));
   const [view, setView] = useState('wall');
   const [filter, setFilterState] = useState(boot.initial.filter || 'all');
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const wallRef = useWallEngine(stageRef, chrome, boot);
+  const wallRef = useWallEngine(stageRef, chrome, boot, returnMorph);
 
   const onFilter = useCallback((f) => {
     wallRef.current?.setFilter(f);
     setFilterState(f);
   }, [wallRef]);
+
+  // Preload the project route chunk so clicking a tile morphs with zero Suspense flash.
+  useEffect(() => { import('./Project').catch(() => {}); }, []);
 
   // The wall takes no input while the Index is over it; Escape closes the Index.
   useEffect(() => {

@@ -59,6 +59,10 @@ test.describe('Project page', () => {
     await expect(page.locator('.pj')).toHaveClass(/is-morph/);
     await expect(page.locator('.pj-ghost')).toHaveCount(1);
     await expect(page.locator('.pj-ghost')).toHaveCount(0, { timeout: 3000 });
+    // Resizing (or fullscreen toggling) after opening from the wall keeps the title visible.
+    await page.setViewportSize({ width: 980, height: 760 });
+    await expect(h1(page)).toBeVisible();
+    await expect(h1(page)).not.toHaveClass(/pj-lines-measuring/);
     // A reload of the same entry does not play it again.
     await page.reload();
     await expect(h1(page)).toBeVisible();
@@ -97,21 +101,36 @@ test.describe('Project page', () => {
       await expect(h1(page)).toHaveText(projects[i % projects.length].title);
     }
     await expect(page.locator('.pj-sc')).toHaveJSProperty('scrollTop', 0);
-    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: 'Close' }).click();
     await expect(page).toHaveURL(/\/wall$/);
   });
 
-  test('a film loops silently, then plays from Vimeo with sound on click', async ({ page }) => {
+  test('a film starts Vimeo immediately, stops to silent loop, and restarts via play button or Play with sound', async ({ page }) => {
     await page.goto(film.url);
     await expect(page.locator('[data-testid="project-page"]')).toHaveAttribute('data-type', 'film');
-    await expect(page.locator('.pj-frame video')).toHaveJSProperty('muted', true);
-    await page.getByRole('button', { name: 'Play with sound' }).click();
-    const src = await page.locator('.pj-frame iframe').getAttribute('src');
+    const iframe = page.locator('.pj-frame iframe');
+    await expect(iframe).toHaveCount(1);
+    const src = await iframe.getAttribute('src');
     expect(src).toContain('player.vimeo.com/video/');
     expect(src).toContain('autoplay=1');
+
+    // Stopping returns to the silent loop with both restart controls.
     await page.getByRole('button', { name: 'Stop' }).click();
-    await expect(page.locator('.pj-frame iframe')).toHaveCount(0);
+    await expect(iframe).toHaveCount(0);
+    await expect(page.locator('.pj-frame video')).toHaveJSProperty('muted', true);
     await expect(page.getByRole('button', { name: 'Play with sound' })).toBeFocused();
+
+    // Restart via the play button over the video frame.
+    const playOverlay = page.locator('.pj-frame button.pj-hit');
+    await expect(playOverlay).toBeVisible();
+    await playOverlay.click();
+    await expect(iframe).toHaveCount(1);
+
+    // Stop via Escape, then restart via the small "Play with sound" control.
+    await page.keyboard.press('Escape');
+    await expect(iframe).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play with sound' }).click();
+    await expect(iframe).toHaveCount(1);
   });
 
   test('the header turns white over a photo scrolled under it', async ({ page }) => {

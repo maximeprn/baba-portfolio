@@ -41,11 +41,11 @@ function buildDom(host, photos, caption) {
     return { el: b, b: 0 };
   });
   stick.appendChild(fig);
-  const back = el('button', 'fx-back', { type: 'button' });
-  back.textContent = 'Back';
-  root.append(stick, back);
+  const closeBtn = el('button', 'fx-close', { type: 'button' });
+  closeBtn.textContent = 'Close';
+  root.append(stick, closeBtn);
   host.appendChild(root);
-  return { root, img, fig, back, thumbs };
+  return { root, img, fig, closeBtn, thumbs };
 }
 
 export function createFocusGallery(host, { photos, caption, title, reduceMotion = false, inertTargets = () => [] }) {
@@ -135,7 +135,7 @@ export function createFocusGallery(host, { photos, caption, title, reduceMotion 
   }
 
   function onDown(ev) {
-    if (D.id !== null || ev.target.closest('.fx-back')) return;
+    if (D.id !== null || ev.target.closest('.fx-close')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (ev.pointerType !== 'mouse') F.tgt = F.cur; // a finger landing on a gliding strip stops it
     Object.assign(D, { id: ev.pointerId, x: ev.clientX, y: ev.clientY, base: F.tgt, drag: false, vel: 0, pp: 0, pt: ev.timeStamp });
@@ -174,9 +174,12 @@ export function createFocusGallery(host, { photos, caption, title, reduceMotion 
 
   function onClick(ev) {
     if (ev.timeStamp - D.endT < 350) return; // the click that ends a drag is not a choice
-    if (ev.target.closest('.fx-back')) { close(); return; }
+    if (ev.target.closest('.fx-close')) { close(); return; }
     const t = ev.target.closest('.fx-th');
-    if (t) goTo(Number(t.dataset.t));
+    if (t) { goTo(Number(t.dataset.t)); return; }
+    // Clicking the main photo stays open; clicking anywhere outside it closes the gallery.
+    if (ev.target.closest('.fx-fig img')) return;
+    close();
   }
 
   function onKey(ev) {
@@ -212,7 +215,7 @@ export function createFocusGallery(host, { photos, caption, title, reduceMotion 
     F.active = -1;
     F.cur = F.tgt = F.L.items[Math.max(0, Math.min(photos.length - 1, i))].c;
     draw();
-    dom.back.focus();
+    dom.closeBtn.focus();
   }
 
   function close() {

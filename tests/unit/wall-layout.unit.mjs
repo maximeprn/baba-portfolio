@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { buildProjects } from '../../src/utils/projects.js';
-import { computeWallLayout, clusterAt, titleSmallLine, mod } from '../../src/wall/layout.js';
+import { buildWallContent } from '../../src/wall/items.js';
+import { computeWallLayout, clusterAt, clusterAtBottomSwitch, titleSmallLine, mod } from '../../src/wall/layout.js';
+import { mobileTitleScale } from '../../src/wall/title.js';
 
 const cms = JSON.parse(readFileSync(new URL('../../src/data/cms.json', import.meta.url), 'utf8'));
 const projects = buildProjects({ films: cms.films, photoProjects: cms.photoProjects, wallOrder: cms.wall?.order ?? null });
@@ -54,11 +56,20 @@ describe('computeWallLayout — real content', () => {
     assert.ok(filmW / photoW > 2.2, `film/photo width ratio ${filmW / photoW}`);
   });
 
-  test('film tiles stay fully on screen; aspect ratios are kept', () => {
+  test('film tiles stay fully on screen, alternate left/right, and keep aspect ratios', () => {
+    const filmTiles = [];
     for (const t of L.tiles) {
       const p = projects[t.item];
       assert.ok(Math.abs(t.w / t.h - p.tiles[t.tile].aspectRatio) < 0.001);
-      if (p.type === 'film') assert.ok(t.x >= 0 && t.x + t.w <= DESKTOP.vw);
+      if (p.type === 'film') {
+        assert.ok(t.x >= 0 && t.x + t.w <= DESKTOP.vw);
+        filmTiles.push(t);
+      }
+    }
+    assert.ok(filmTiles.length >= 2);
+    for (let i = 0; i < filmTiles.length; i++) {
+      assert.equal(filmTiles[i].side, i % 2 === 0 ? 'left' : 'right');
+      assert.equal(filmTiles[i].filmIndex, i);
     }
   });
 
@@ -79,6 +90,53 @@ describe('computeWallLayout — real content', () => {
   test('same input, same layout (no randomness)', () => {
     assert.deepEqual(computeWallLayout(projects, DESKTOP), L);
   });
+
+  test('marks only middle-column photo tiles with centerCol on desktop', () => {
+    const centerTiles = L.tiles.filter((t) => t.centerCol);
+    assert.ok(centerTiles.length > 0);
+    for (const t of centerTiles) {
+      assert.equal(projects[t.item].type, 'photo');
+      const cx = t.x + t.w / 2;
+      assert.ok(Math.abs(cx - DESKTOP.vw / 2) < 40, `centerCol tile centre ${cx} vs ${DESKTOP.vw / 2}`);
+    }
+  });
+
+  test('small photo projects and partial trailing rows stay centred away from outer edges', () => {
+    for (let pi = 0; pi < projects.length; pi++) {
+      const p = projects[pi];
+      if (p.type !== 'photo') continue;
+      const cl = L.clusters[pi];
+      const mine = L.tiles.filter((t) => t.item === pi);
+      const minY = Math.min(...mine.map((t) => t.y));
+      assert.ok(Math.abs(minY - cl.top) < 1, `project ${p.title}: top gap ${minY - cl.top}px`);
+
+      const n = mine.length;
+      if (n <= 4) {
+        // Small series (1–4 photos): never clipped/stuck on left or right edges.
+        for (const t of mine) {
+          assert.ok(t.x > 0 && t.x + t.w < DESKTOP.vw, `${p.title} (${n} photos): tile stuck on outer edge (x=${Math.round(t.x)})`);
+        }
+        // First row tiles are contiguous (no skipped column).
+        const firstRow = mine.slice(0, Math.min(n, 3)).sort((a, b) => a.x - b.x);
+        for (let k = 1; k < firstRow.length; k++) {
+          const hGap = firstRow[k].x - (firstRow[k - 1].x + firstRow[k - 1].w);
+          assert.ok(hGap < firstRow[k].w * 0.5, `${p.title}: horizontal gap ${Math.round(hGap)}px too wide`);
+        }
+        if (n === 4) {
+          assert.ok(mine[3].centerCol, `${p.title}: 4th photo should sit in middle column`);
+        }
+      } else if (n % 5 !== 0) {
+        // Trailing partial row (e.g. 6th photo, or 7/8th photos): never stuck on outer edges.
+        const trailing = mine.slice(Math.floor(n / 5) * 5);
+        for (const t of trailing) {
+          assert.ok(t.x > 0 && t.x + t.w < DESKTOP.vw, `${p.title} (${n} photos): trailing tile stuck on outer edge (x=${Math.round(t.x)})`);
+        }
+        if (trailing.length === 1) {
+          assert.ok(trailing[0].centerCol, `${p.title}: lone trailing photo should sit in middle column`);
+        }
+      }
+    }
+  });
 });
 
 describe('computeWallLayout — phone', () => {
@@ -97,6 +155,15 @@ describe('computeWallLayout — phone', () => {
   test('every tile stays on the screen', () => {
     for (const t of L.tiles) assert.ok(t.x >= 0 && t.x + t.w <= PHONE.vw + 0.5);
   });
+
+  test('films have generous vertical breathing room on phones', () => {
+    for (let i = 1; i < L.clusters.length; i++) {
+      const prev = projects[L.clusters[i - 1].item];
+      if (prev.type !== 'film') continue;
+      const gap = L.clusters[i].top - L.clusters[i - 1].bottom;
+      assert.ok(gap >= PHONE.vh * 0.4, `mobile gap after film "${prev.title}" is ${Math.round(gap)}px`);
+    }
+  });
 });
 
 describe('computeWallLayout — edge cases', () => {
@@ -110,6 +177,40 @@ describe('computeWallLayout — edge cases', () => {
     const one = [{ type: 'film', tiles: [{ aspectRatio: 16 / 9 }] }];
     const L = computeWallLayout(one, DESKTOP);
     assert.ok(L.H >= DESKTOP.vh + L.M);
+  });
+
+  test('with a hero reel, no photo or video is ever visible above the hero at any scroll', () => {
+    const content = buildWallContent({
+      projects,
+      showreel: cms.showreel,
+      heroPhotos: ['https://example.com/hero.jpg'],
+      heroOverlay: cms.heroOverlay,
+    });
+    const screenY = (L, y, scroll) => mod(y - scroll + L.M, L.H) - L.M;
+    for (const vp of [DESKTOP, { vw: 1920, vh: 1080 }, PHONE]) {
+      for (const filter of ['all', 'film', 'photo']) {
+        const L = computeWallLayout(content.items, { ...vp, filter });
+        const hero = L.tiles[0];
+        const others = L.tiles.slice(1);
+        // Sweep scroll from when the hero first enters the bottom of the screen
+        // through scroll = 0 (or H) until the hero exits the top.
+        for (let offset = -(vp.vh - hero.y) - 40; offset <= hero.y + hero.h + 40; offset += 25) {
+          const scroll = L.H + offset;
+          const heroTop = screenY(L, hero.y, scroll);
+          const heroBot = heroTop + hero.h;
+          if (heroBot <= 0 || heroTop >= vp.vh) continue;
+          for (const t of others) {
+            const top = screenY(L, t.y, scroll);
+            const bot = top + t.h;
+            const visibleAboveHero = bot > 0 && top < heroTop;
+            assert.ok(
+              !visibleAboveHero,
+              `${vp.vw}x${vp.vh} ${filter} offset=${offset}: tile ${t.item}:${t.tile} (${Math.round(top)}..${Math.round(bot)}) visible above hero (${Math.round(heroTop)}..${Math.round(heroBot)})`,
+            );
+          }
+        }
+      }
+    }
   });
 });
 
@@ -136,6 +237,32 @@ describe('clusterAt', () => {
   });
 });
 
+describe('clusterAtBottomSwitch', () => {
+  const L = computeWallLayout(projects, DESKTOP);
+
+  test('stays on a cluster up to its bottom, then switches immediately to the next', () => {
+    const a = L.clusters[2];
+    const b = L.clusters[3];
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, a.top), a);
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, a.bottom), a);
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, a.bottom + 1), b);
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, b.top - 10), b);
+  });
+
+  test('wraps cleanly across the loop seam in any lap', () => {
+    const first = L.clusters[0];
+    const last = L.clusters[L.clusters.length - 1];
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, last.bottom), last);
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, last.bottom + 1), first);
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, last.bottom + 1 + 3 * L.H), first);
+    assert.equal(clusterAtBottomSwitch(L.clusters, L.H, last.bottom - 2 * L.H), last);
+  });
+
+  test('empty list gives null', () => {
+    assert.equal(clusterAtBottomSwitch([], 1000, 10), null);
+  });
+});
+
 describe('titleSmallLine and mod', () => {
   test('film: client, type, year', () => {
     assert.equal(titleSmallLine({ type: 'film', client: 'Veja', year: 2025 }), 'Veja · Film · 2025');
@@ -146,5 +273,13 @@ describe('titleSmallLine and mod', () => {
   test('mod is always positive', () => {
     assert.equal(mod(-1, 10), 9);
     assert.equal(mod(25, 10), 5);
+  });
+  test('mobileTitleScale keeps short titles at 1 and shrinks longer titles progressively', () => {
+    const shortS = mobileTitleScale('Sacai SS25');
+    const medS = mobileTitleScale('PROTEA DREAMS - A Portal film');
+    const longS = mobileTitleScale('OUTBREAK - Saucony Shock Capsule Campaign');
+    assert.equal(shortS, 1);
+    assert.ok(medS < shortS && medS > longS);
+    assert.ok(longS >= 0.68 && longS <= 0.76);
   });
 });

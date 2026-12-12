@@ -13,8 +13,12 @@
  */
 import { mod } from './layout';
 
-const EASE_INTRO = 0.14;
-const SETTLE_MS = 180;
+const EASE_INTRO = 0.06;
+const EASE_INTRO_MOBILE = 0.095;
+const HERO_SCROLL_SPAN = 1.45;
+const HERO_SCROLL_SPAN_MOBILE = 0.45;
+const SETTLE_MS = 280;
+const SETTLE_MS_MOBILE = 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -40,7 +44,10 @@ function soundButton(onToggle) {
 }
 
 export function createHero(stage, { bio, open, reduceMotion, getReelVideo }) {
-  const H = { e: open ? 1 : 0, target: open ? 1 : 0, lastInput: 0, box: null, clip: '', t: '' };
+  const H = {
+    e: open ? 1 : 0, target: open ? 1 : 0, lastInput: 0, box: null, clip: '', t: '',
+    mobile: false, closing: true,
+  };
   const black = bioNode(bio, '');
   const whiteWrap = document.createElement('div');
   whiteWrap.className = 'wall-bio-over';
@@ -65,6 +72,7 @@ export function createHero(stage, { bio, open, reduceMotion, getReelVideo }) {
 
   /** Measure the bio and work out how far it shrinks beside the small reel. */
   function layout(S, reel) {
+    H.mobile = !!S.mobile;
     const ps = black.children;
     if (!ps.length) return;
     const first = ps[0];
@@ -83,21 +91,29 @@ export function createHero(stage, { bio, open, reduceMotion, getReelVideo }) {
   /** Scroll input. Returns true when the hero took it. */
   function consume(d, S, lapBase) {
     H.lastInput = performance.now();
+    const span = S.mobile ? HERO_SCROLL_SPAN_MOBILE : HERO_SCROLL_SPAN;
     if (H.target > 0) {
-      H.target = clamp(H.target - d / (S.vh * 0.9), 0, 1);
+      if (d !== 0) H.closing = d > 0;
+      H.target = clamp(H.target - d / (S.vh * span), 0, 1);
       return true;
     }
     // Pushing up at the very top of the wall opens the hero again.
     if (d < 0 && S.target + d < lapBase && Math.abs(S.scroll - lapBase) < 60) {
-      H.target = clamp((lapBase - (S.target + d)) / (S.vh * 0.9), 0, 1);
+      H.closing = false;
+      H.target = clamp((lapBase - (S.target + d)) / (S.vh * span), 0, 1);
       return true;
     }
     return false;
   }
 
   function update(dt, now) {
-    if (H.target > 0 && H.target < 1 && now - H.lastInput > SETTLE_MS) H.target = H.target >= 0.5 ? 1 : 0;
-    H.e += (H.target - H.e) * (reduceMotion ? 1 : 1 - Math.pow(1 - EASE_INTRO, dt * 60));
+    const settleMs = H.mobile ? SETTLE_MS_MOBILE : SETTLE_MS;
+    if (H.target > 0 && H.target < 1 && now - H.lastInput > settleMs) {
+      const snapOpenAt = H.mobile ? (H.closing ? 0.76 : 0.24) : 0.5;
+      H.target = H.target >= snapOpenAt ? 1 : 0;
+    }
+    const ease = H.mobile ? EASE_INTRO_MOBILE : EASE_INTRO;
+    H.e += (H.target - H.e) * (reduceMotion ? 1 : 1 - Math.pow(1 - ease, dt * 60));
     if (Math.abs(H.target - H.e) < 0.0008) H.e = H.target;
     return applyState();
   }

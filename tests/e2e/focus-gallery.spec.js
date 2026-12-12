@@ -22,13 +22,13 @@ test.describe('Focus gallery', () => {
     await page.waitForFunction(() => !!window.__focus);
   });
 
-  test('opens at the photo that was clicked, with focus on Back', async ({ page }) => {
+  test('opens at the photo that was clicked, with focus on Close', async ({ page }) => {
     await page.getByRole('button', { name: `Open photo 3 of ${N}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Focus gallery' });
     await expect(dialog).toBeVisible();
     expect((await state(page)).active).toBe(2);
     await expect(page.locator('.fx-fig img')).toHaveAttribute('alt', `${photo.title}, photo 3 of ${N}`);
-    await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
     await expect(page.locator('.fx-th')).toHaveCount(N);
     // The page behind cannot be reached while the gallery is open.
     expect(await page.locator('.pj-sc').evaluate((e) => e.inert)).toBe(true);
@@ -80,9 +80,13 @@ test.describe('Focus gallery', () => {
     await expect(page).toHaveURL(/\/wall$/);
   });
 
-  test('Back closes it', async ({ page }) => {
+  test('Close and clicking outside the photo close it', async ({ page }) => {
     await page.getByRole('button', { name: `Open photo 1 of ${N}` }).click();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog', { name: 'Focus gallery' })).toBeHidden();
+
+    await page.getByRole('button', { name: `Open photo 1 of ${N}` }).click();
+    await page.mouse.click(page.viewportSize().width - 30, page.viewportSize().height - 30);
     await expect(page.getByRole('dialog', { name: 'Focus gallery' })).toBeHidden();
   });
 

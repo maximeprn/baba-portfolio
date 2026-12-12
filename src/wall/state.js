@@ -1,21 +1,32 @@
 /**
- * Wall state that outlives the wall itself: where you were, which filter,
- * whether the showreel was closed, and whether the intro already played.
+ * Wall state that outlives in-app navigation: where you were, which filter,
+ * and whether the showreel was closed.
  *
- * Kept in sessionStorage, so opening a project and coming back (or
- * reloading) returns to the same spot, and the loader plays once per
- * browser session.
+ * Scroll/filter state lives in sessionStorage so opening a project and coming
+ * back returns to the same spot. The intro flag lives in memory only so
+ * returning from a project skips the intro, while every hard reload replays it.
  */
 const KEY = 'wall:state:v1';
 const INTRO_KEY = 'wall:intro-played';
 
 const DEFAULTS = { scroll: 0, filter: 'all', heroClosed: false };
 
+let playedInPage = false;
+
 function storage() {
   try {
     return window.sessionStorage;
   } catch {
     return null; // private mode or blocked storage: state just isn't kept
+  }
+}
+
+function isPageReload() {
+  try {
+    const entry = window.performance?.getEntriesByType?.('navigation')?.[0];
+    return entry?.type === 'reload';
+  } catch {
+    return false;
   }
 }
 
@@ -44,13 +55,14 @@ export function saveWallState(s) {
 }
 
 export function introPlayed() {
+  if (playedInPage) return true;
+  if (isPageReload()) {
+    try { storage()?.removeItem(INTRO_KEY); } catch { /* ignore */ }
+    return false;
+  }
   return storage()?.getItem(INTRO_KEY) === '1';
 }
 
 export function markIntroPlayed() {
-  try {
-    storage()?.setItem(INTRO_KEY, '1');
-  } catch {
-    /* not kept: the intro may play again next time, which is harmless */
-  }
+  playedInPage = true;
 }

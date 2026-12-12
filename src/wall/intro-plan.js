@@ -1,18 +1,15 @@
 /**
  * Loader timeline (S2) — pure, no DOM, unit-tested.
  *
- * The intro from the mockup: a stack of cards (the first photo of each photo
- * project, the showreel on top) is wiped in one by one at the centre, then
- * every card is dealt to its place on the wall while the rest of the wall
- * fades up nearest first, then the showreel grows to fill the screen.
+ * A curated contact-sheet stack of photography wipes in at centre, then fans
+ * out into an editorial gallery constellation around the widescreen showreel,
+ * before the showreel expands smoothly to fill the screen.
  *
- * The mockup's timings grow with the number of cards; with every photo
- * project in the stack it would run about 5 s. So the stack is capped and
- * the whole timeline is scaled to fit a budget: under 3 s on desktop, under
- * 2 s on a phone.
+ * The stack is capped and the whole timeline is scaled to fit a tight budget:
+ * under 3 s on desktop, under 2 s on a phone.
  */
 export const MAX_STACK = { desktop: 10, mobile: 6 };
-export const BUDGET_S = { desktop: 2.9, mobile: 1.9 };
+export const BUDGET_S = { desktop: 2.85, mobile: 1.85 };
 
 /** Which photo projects go in the stack: evenly spread over the wall order. */
 export function pickStack(photoItems, mobile) {
@@ -30,14 +27,14 @@ export function pickStack(photoItems, mobile) {
 export function planIntro(count, { mobile = false } = {}) {
   const n = Math.max(1, count);
   const k = mobile ? 0.85 : 1;
-  const cadence = 0.11 * k;
-  const reveal = 0.42 * k;
-  const stagger = 0.035;
-  const dealStart = (n - 1) * cadence + reveal + 0.18;
-  const dealDur = 1.1 * k;
+  const cadence = 0.095 * k;
+  const reveal = 0.36 * k;
+  const stagger = 0.032;
+  const dealStart = (n - 1) * cadence + reveal + 0.14;
+  const dealDur = 1.0 * k;
   const dealEnd = dealStart + (n - 1) * stagger + dealDur;
-  const expandStart = dealEnd + 0.45;
-  const expandDur = 1;
+  const expandStart = dealEnd + 0.34;
+  const expandDur = 0.96;
   const natural = expandStart + expandDur;
   const budget = mobile ? BUDGET_S.mobile : BUDGET_S.desktop;
   const s = Math.min(1, budget / natural);
@@ -48,12 +45,12 @@ export function planIntro(count, { mobile = false } = {}) {
     dealStart: dealStart * s,
     dealDur: dealDur * s,
     dealEnd: dealEnd * s,
-    titleAt: (dealEnd - 0.3) * s,
+    titleAt: (dealEnd - 0.28) * s,
     expandStart: expandStart * s,
     expandDur: expandDur * s,
-    fadeDur: 0.6 * s,
-    restDelay: 0.25 * s,
-    restSpread: 0.35 * s,
+    fadeDur: 0.55 * s,
+    restDelay: 0.22 * s,
+    restSpread: 0.32 * s,
   };
   plan.total = plan.expandStart + plan.expandDur;
   return plan;
@@ -70,5 +67,6 @@ export function restFadeAt(plan, distance01) {
 }
 
 export const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-/** cubic-bezier(.77,0,.175,1) approximated by a strong in-out curve. */
-export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+/** Strong editorial in-out curve (quartic) for decisive deal & showreel expansion. */
+export const easeInOut = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);

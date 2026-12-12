@@ -11,8 +11,9 @@
  *
  * Order:
  *   1. The `wall` singleton's list, as Basile dragged it in Studio.
- *   2. Every visible project that list leaves out, newest first. With no
- *      wall document at all (today's state) this is the whole order.
+ *   2. Every visible project that list leaves out, newest first — with sparse
+ *      photo projects (3 photos or fewer) placed at the end. With no wall
+ *      document at all (today's state) this is the whole order.
  *
  * Pure on purpose: no imports, no JSON, no `@/` alias, so the Vite build
  * (via src/sanity/loader.js) and the Node unit tests load the same code.
@@ -44,6 +45,13 @@ const DEFAULT_FILM_RATIO = 16 / 9;
 
 const norm = (s) => (typeof s === 'string' ? s.trim().toLowerCase() : '');
 
+const PLACEHOLDER_DESC = /placeholder description|replace with editorial copy/i;
+
+export function cleanDescription(text) {
+  const s = typeof text === 'string' ? text.trim() : '';
+  return !s || PLACEHOLDER_DESC.test(s) ? '' : s;
+}
+
 /**
  * Client shown for a project.
  * The client picked from the Clients list wins over the old free-text field.
@@ -67,7 +75,7 @@ function filmToProject(film) {
     client: resolveClient(film),
     year: film.year ?? null,
     category: film.category || '',
-    description: film.description || '',
+    description: cleanDescription(film.description),
     credits: {
       left: Array.isArray(credits.left) ? credits.left : [],
       right: Array.isArray(credits.right) ? credits.right : [],
@@ -97,7 +105,7 @@ function photoProjectToProject(project) {
     client: resolveClient(project),
     year: project.year ?? null,
     category: project.category || '',
-    description: project.description || '',
+    description: cleanDescription(project.description),
     // Every photo of the series is a tile.
     tiles: photos
       .filter((p) => p && p.src)
@@ -130,14 +138,25 @@ function collect(items, toProject, label, warn) {
   return out;
 }
 
+const SPARSE_PHOTO_MAX = 3;
+const isSparsePhoto = (p) => p.type === 'photo' && p.tiles.length <= SPARSE_PHOTO_MAX;
+
 /**
- * Newest first. Ties keep their Studio order, films before photo projects
- * (Array.prototype.sort is stable). Projects with no year go last.
+ * Default order when not pinned by Studio's `wall` list: newest first, with
+ * sparse photo projects (<= 3 photos) moved to the end (larger count first,
+ * then newest first). Ties keep their Studio order, films before photo
+ * projects (Array.prototype.sort is stable). Projects with no year go last.
  */
-function newestFirst(list) {
+function defaultOrder(list) {
   return list
-    .map((p, i) => ({ p, i }))
-    .sort((a, b) => (b.p.year ?? -Infinity) - (a.p.year ?? -Infinity) || a.i - b.i)
+    .map((p, i) => ({ p, i, sparse: isSparsePhoto(p) ? 1 : 0 }))
+    .sort(
+      (a, b) =>
+        a.sparse - b.sparse ||
+        (a.sparse ? b.p.tiles.length - a.p.tiles.length : 0) ||
+        (b.p.year ?? -Infinity) - (a.p.year ?? -Infinity) ||
+        a.i - b.i,
+    )
     .map(({ p }) => p);
 }
 
@@ -146,7 +165,7 @@ function newestFirst(list) {
  * hidden project, a weak reference to nothing) and repeats are skipped.
  */
 function applyWallOrder(projects, order, warn) {
-  if (!Array.isArray(order) || order.length === 0) return newestFirst(projects);
+  if (!Array.isArray(order) || order.length === 0) return defaultOrder(projects);
   const byId = new Map(projects.map((p) => [p.id, p]));
   const placed = new Set();
   const head = [];
@@ -163,7 +182,7 @@ function applyWallOrder(projects, order, warn) {
     placed.add(id);
     head.push(project);
   }
-  return head.concat(newestFirst(projects.filter((p) => !placed.has(p.id))));
+  return head.concat(defaultOrder(projects.filter((p) => !placed.has(p.id))));
 }
 
 /**

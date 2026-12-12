@@ -26,8 +26,8 @@ function Photo({ tile, index, count, width, onOpen, className = '', imgRef }) {
   );
 }
 
-const PhotoMedia = forwardRef(function PhotoMedia({ project, onOpenPhoto }, coverRef) {
-  const { tiles } = project;
+const PhotoMedia = forwardRef(function PhotoMedia({ project, tiles: tilesProp, onOpenPhoto }, coverRef) {
+  const tiles = tilesProp || project?.tiles || [];
   const [colA, colB] = splitColumns(tiles);
   const col = (list) => list.map(({ tile, index }) => (
     <Photo key={tile.id} tile={tile} index={index} count={tiles.length} width={700} onOpen={onOpenPhoto} />

@@ -24,10 +24,20 @@ test.describe('Wall loader', () => {
     expect(clipped).toBe(0);
   });
 
-  test('does not play again in the same session', async ({ page }) => {
+  test('replays on a hard reload, but not when returning from a project', async ({ page }) => {
     await page.goto('/wall');
     await page.waitForFunction(() => !!window.__wall && !window.__wall.debug().intro, null, { timeout: 6000 });
+    // Reload replays the intro.
     await page.reload();
+    await page.waitForFunction(() => !!window.__wall);
+    expect((await debug(page)).intro).toBe(true);
+    await page.waitForFunction(() => !window.__wall.debug().intro, null, { timeout: 6000 });
+    // Navigating to a project and closing back to /wall skips the intro.
+    await page.mouse.wheel(0, 1200);
+    await page.waitForFunction(() => window.__wall.debug().hero === 0);
+    await page.locator('a.wall-tile').first().dispatchEvent('click');
+    await page.waitForSelector('[data-testid="project-page"]');
+    await page.getByRole('link', { name: 'Close' }).click();
     await page.waitForFunction(() => !!window.__wall);
     expect((await debug(page)).intro).toBe(false);
   });

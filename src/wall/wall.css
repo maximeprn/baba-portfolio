@@ -3,9 +3,9 @@
  * Scoped to .wall-stage so the rest of the site keeps its own colours.
  */
 .wall-stage {
-  --wall-bg: #f3f1ec;
+  --wall-bg: #ffffff;
   --wall-ink: #111110;
-  --wall-line: #d9d6ce;
+  --wall-line: #e5e5e5;
   --wall-on-media: #ffffff;
   position: fixed;
   inset: 0;
@@ -18,14 +18,33 @@
   -webkit-font-smoothing: antialiased;
 }
 
+.wall-field {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  perspective: 1150px;
+  perspective-origin: 50% 50%;
+}
+.wall-stage.is-hero-active .wall-field { z-index: 20; }
+.wall-stage.is-intro .wall-field { z-index: 20; }
+
 .wall-tile {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 3;
   overflow: hidden;
+  contain: layout style paint;
+  pointer-events: auto;
   background: var(--wall-line);
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
   will-change: transform;
+}
+.wall-tile.is-hidden {
+  visibility: hidden;
+  will-change: auto;
 }
 a.wall-tile { cursor: pointer; }
 /* Tiles filtered out fade away and stop taking clicks. */
@@ -33,6 +52,7 @@ a.wall-tile { cursor: pointer; }
   opacity: 0 !important;
   pointer-events: none;
 }
+.wall-tile.is-returning { visibility: hidden !important; }
 .wall-tile { transition: opacity 0.25s ease; }
 
 .wall-tile img,
@@ -44,6 +64,14 @@ a.wall-tile { cursor: pointer; }
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+}
+/* Lightweight animated WebP loop inside the 4×3 film contact sheet. */
+.wall-tile-preview {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.wall-tile-preview.is-ready {
+  opacity: 1;
 }
 /* The clip fades in over its poster once it is actually playing. */
 .wall-tile video {
@@ -60,31 +88,250 @@ a.wall-tile { cursor: pointer; }
   left: 0;
   top: 0;
   z-index: 1;
+  display: flex;
+  justify-content: center;
   padding: 0 16px;
   text-align: center;
   pointer-events: none;
   color: var(--wall-ink);
+}
+.wall-title-hit {
+  display: inline-flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  max-width: min(82vw, 1100px);
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.wall-title.is-empty .wall-title-hit,
+.wall-title.is-faded .wall-title-hit {
+  pointer-events: none;
+  cursor: default;
 }
 .wall-title-copy {
   z-index: 2;
   display: none;
   color: var(--wall-on-media);
   text-shadow: 0 0 28px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Keep the large title in white on top of media while the subtitle passes behind images & films. */
+.wall-title-copy .wall-title-hit {
+  pointer-events: none;
+}
+.wall-title-copy .wall-title-lg {
+  pointer-events: auto;
+}
+.wall-title-copy .wall-title-sm {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* When a photo behind the text is hovered, hide its white overlay so the photo
+   comes smoothly in front of the title. */
+.wall-title-copy.is-covered {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.wall-title-copy.is-covered .wall-title-hit,
+.wall-title-copy.is-covered .wall-title-lg {
+  pointer-events: none;
+}
+/* Display mixed-case title paired with project pages (Helvetica Now Display Medium),
+   with uppercase metadata set quietly beneath it. */
 .wall-title-sm {
-  display: block;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
   min-height: 12px;
-  margin-bottom: 10px;
-  font: 500 12px/1 var(--font-header);
-  letter-spacing: 0.16em;
+  margin-top: 12px;
+  font: 400 12px/1.2 var(--font-header);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+.wall-sm-slot {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+.wall-sm-in {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+.wall-sm-sep {
+  white-space: pre;
 }
 .wall-title-lg {
   display: block;
-  font: 700 clamp(30px, 6.4vw, 96px) / 0.95 var(--font-header);
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  overflow: hidden;
+  padding: 0.16em 0.26em 0.2em;
+  margin: -0.16em -0.26em -0.2em;
+  font: 500 clamp(30px, 3.6vw, 56px) / 1.1 var(--font-header);
+  letter-spacing: -0.025em;
   text-wrap: balance;
+}
+.wall-title-in {
+  display: block;
+  will-change: transform;
+}
+.wall-title-chip {
+  display: inline;
+  padding: 0.04em 0.22em;
+  margin: 0 -0.22em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wall-stage.is-hover-on .wall-title:not(.wall-title-copy) .wall-title-hit:hover .wall-title-chip,
+  .wall-title:not(.wall-title-copy) .wall-title-hit:focus-visible .wall-title-chip {
+    background: var(--wall-ink);
+    color: var(--wall-on-media);
+  }
+}
+/* Mobile/touch tap feedback: bring the tapped project's title crisply forward
+   in black highlight with white text during the 300ms confirmation beat. */
+.wall-title.is-tapped {
+  z-index: 10;
+}
+.wall-title.is-tapped .wall-title-hit {
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  text-shadow: none !important;
+}
+.wall-title.is-tapped .wall-title-chip,
+.wall-title-copy.is-tapped .wall-title-chip {
+  background: var(--wall-ink);
+  color: var(--wall-on-media);
+  text-shadow: none;
+}
+.wall-tile.is-tapped {
+  outline: 2px solid var(--wall-ink);
+  outline-offset: 2px;
+}
+
+/* ── Progressive optical blur at top and bottom rims ──────── */
+.wall-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* ── Masked magnifying-glass chromatic aberration (strictly in blurred rims) ── */
+.wall-ca-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 11;
+  height: 180px;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.wall-ca-strip-top { top: 0; }
+.wall-ca-strip-bottom { bottom: 0; }
+.wall-stage.is-hero .wall-ca-strip,
+.wall-stage.is-hero-active .wall-ca-strip,
+.wall-stage.is-intro .wall-ca-strip {
+  opacity: 0;
+}
+.wall-ca-band {
+  position: absolute;
+  inset: 0;
+  opacity: 0.84;
+  pointer-events: none;
+}
+.wall-ca-strip-top .wall-ca-band {
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.52) 34%, rgba(0, 0, 0, 0.14) 68%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.52) 34%, rgba(0, 0, 0, 0.14) 68%, transparent 100%);
+}
+.wall-ca-strip-bottom .wall-ca-band {
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.52) 34%, rgba(0, 0, 0, 0.14) 68%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.52) 34%, rgba(0, 0, 0, 0.14) 68%, transparent 100%);
+}
+.wall-ca-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  contain: layout style paint;
+  clip-path: inset(3px);
+  will-change: transform;
+}
+.wall-ca-inner {
+  position: absolute;
+  inset: 0;
+  padding: 6px;
+  background: var(--wall-bg);
+}
+.wall-ca-inner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wall-edge-blur {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  height: 180px;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.wall-edge-blur-top { top: 0; }
+.wall-edge-blur-bottom { bottom: 0; }
+.wall-stage.is-hero .wall-edge-blur,
+.wall-stage.is-hero-active .wall-edge-blur,
+.wall-stage.is-intro .wall-edge-blur {
+  opacity: 0;
+}
+.wall-edge-blur > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* 2 overlapping masked backdrop-filter ramps for a smooth lens-bevel defocus at half the GPU cost. */
+.wall-edge-blur-top .wall-blur-1 {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 100%);
+}
+.wall-edge-blur-top .wall-blur-2 {
+  bottom: 52%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
+  backdrop-filter: blur(5.5px);
+  -webkit-backdrop-filter: blur(5.5px);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+}
+.wall-edge-blur-bottom .wall-blur-1 {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 48%, transparent 100%);
+}
+.wall-edge-blur-bottom .wall-blur-2 {
+  top: 52%;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
+  backdrop-filter: blur(5.5px);
+  -webkit-backdrop-filter: blur(5.5px);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+}
+.wall-return-ghost {
+  position: fixed;
+  z-index: 100;
+  object-fit: cover;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
 }
 
 .wall-sr-only {
@@ -97,12 +344,20 @@ a.wall-tile { cursor: pointer; }
 }
 
 @media (max-width: 699px) {
-  .wall-title-lg { font-size: 11vw; }
-  .wall-title-sm { font-size: 11px; margin-bottom: 8px; }
+  .wall-title-hit { max-width: 86vw; }
+  .wall-title-lg { font-size: calc(clamp(25px, 7.4vw, 35px) * var(--title-scale, 1)); }
+  .wall-title-sm { font-size: 10.5px; margin-top: 8px; }
+  .wall-title.is-tapped { z-index: 1; }
+  .wall-ca-strip,
+  .wall-edge-blur { height: 120px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wall-tile video { transition: none; }
+  .wall-tile video,
+  .wall-title-copy,
+  .wall-title-chip,
+  .wall-film-side-chip,
+  .wall-film-mini-title { transition: none; }
 }
 
 /* ── Showreel hero and bio (S3) ───────────────────────────── */
@@ -152,6 +407,7 @@ a.wall-tile { cursor: pointer; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .wall-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .wall-sound[hidden] { display: none; }
@@ -167,10 +423,217 @@ a.wall-tile { cursor: pointer; }
 }
 
 /* ── Loader (S2) ──────────────────────────────────────────── */
-.wall-stage.is-intro .wall-tile { transition: none; }
+.wall-stage.is-intro .wall-tile {
+  transition: none;
+  box-shadow: 0 10px 26px rgba(17, 17, 16, 0.065);
+}
+.wall-stage.is-intro.is-hero .wall-tile-reel {
+  box-shadow: none;
+}
+.wall-stage.is-intro .wall-sound {
+  opacity: 0;
+  pointer-events: none;
+}
 .wall-stage.is-intro { cursor: progress; }
+
+.wall-intro-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  color: #63615b;
+  transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wall-intro-hud.is-out {
+  opacity: 0;
+  transform: scale(0.985);
+}
+.wall-intro-top,
+.wall-intro-bot {
+  position: absolute;
+  left: 50%;
+  width: var(--sw, 260px);
+  transform: translateX(-50%);
+  font: 500 11px/1.2 var(--font-header);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.wall-intro-top {
+  top: calc(50% - var(--sh, 325px) / 2 - 28px);
+  text-align: center;
+  color: var(--wall-ink);
+}
+.wall-intro-bot {
+  top: calc(50% + var(--sh, 325px) / 2 + 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wall-intro-bar {
+  width: 100%;
+  height: 1px;
+  background: rgba(17, 17, 16, 0.14);
+  overflow: hidden;
+}
+.wall-intro-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--wall-ink);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  will-change: transform;
+}
+.wall-intro-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.wall-intro-count { color: var(--wall-ink); }
+
 /* Reduced motion: no stack or deal, the wall just fades in on the showreel. */
 @media (prefers-reduced-motion: reduce) {
   .wall-stage { animation: wall-fade-in 0.4s ease-out; }
 }
 @keyframes wall-fade-in { from { opacity: 0; } }
+
+/* ── Desktop Film Contact Sheet & Alternating Side Titles ─── */
+.wall-film-caps {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.wall-sheet-head {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 12px 4px 0;
+  will-change: transform, opacity;
+}
+.wall-sheet-title {
+  font: 500 clamp(26px, 2.7vw, 42px) / 0.96 var(--font-header);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: var(--wall-ink);
+  font-variant-numeric: tabular-nums;
+}
+.wall-sheet-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 220px;
+}
+.wall-sheet-bar {
+  width: 100%;
+  height: 1px;
+  background: rgba(17, 17, 16, 0.14);
+  overflow: hidden;
+}
+.wall-sheet-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--wall-ink);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  will-change: transform;
+}
+.wall-film-mini {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 500 10px/1.15 var(--font-header);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wall-ink);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.wall-film-mini-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wall-film-mini.is-hovered .wall-film-mini-title {
+  background: var(--wall-ink);
+  color: var(--wall-on-media);
+}
+.wall-film-mini-num {
+  flex: none;
+  color: #63615b;
+  font-variant-numeric: tabular-nums;
+}
+.wall-film-side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--wall-ink);
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+.wall-film-side.is-right {
+  align-items: flex-start;
+  text-align: left;
+}
+.wall-film-side.is-left {
+  align-items: flex-end;
+  text-align: right;
+}
+.wall-film-side-meta {
+  font: 500 11px/1.2 var(--font-header);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #63615b;
+  font-variant-numeric: tabular-nums;
+}
+.wall-film-side-title {
+  font: 500 clamp(22px, 2.5vw, 38px) / 1.16 var(--font-header);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.wall-film-side-chip {
+  display: inline;
+  padding: 0.04em 0.22em;
+  margin: 0 -0.22em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wall-film-side.is-tapped .wall-film-side-chip {
+  background: var(--wall-ink);
+  color: var(--wall-on-media);
+}
+@media (hover: hover) and (pointer: fine) {
+  .wall-stage.is-hover-on .wall-film-side:hover .wall-film-side-chip,
+  .wall-film-side:focus-visible .wall-film-side-chip,
+  .wall-stage.is-hover-on .wall-film-side.is-hovered .wall-film-side-chip {
+    background: var(--wall-ink);
+    color: var(--wall-on-media);
+  }
+}
+@media (max-width: 699px) {
+  .wall-film-caps { display: none !important; }
+}

@@ -42,7 +42,7 @@ const photoProject = (id, over = {}) => ({
   title: `Photos ${id}`,
   year: 2024,
   visible: true,
-  photos: [{ src: `https://cdn/${id}.jpg`, alt: '', aspectRatio: 0.8 }],
+  photos: Array.from({ length: 4 }, (_, i) => ({ src: `https://cdn/${id}-${i}.jpg`, alt: '', aspectRatio: 0.8 })),
   ...over,
 });
 
@@ -103,9 +103,22 @@ describe('with the real content snapshot', () => {
     assert.equal(fromCms({ wallOrder: undefined }).length, 33);
   });
 
-  test('with no wall order, newest first', () => {
-    const years = projects.map((p) => p.year ?? -Infinity);
-    for (let i = 1; i < years.length; i += 1) assert.ok(years[i - 1] >= years[i]);
+  test('with no wall order, newest first with sparse photo projects (<= 3 photos) at the end', () => {
+    const isSparse = (p) => p.type === 'photo' && p.tiles.length <= 3;
+    const firstSparse = projects.findIndex(isSparse);
+    assert.ok(firstSparse > 0, 'sparse photo projects exist');
+    const main = projects.slice(0, firstSparse);
+    const trailing = projects.slice(firstSparse);
+    assert.ok(main.every((p) => !isSparse(p)));
+    assert.ok(trailing.every(isSparse));
+    // Main list is newest first.
+    for (let i = 1; i < main.length; i += 1) {
+      assert.ok((main[i - 1].year ?? -Infinity) >= (main[i].year ?? -Infinity));
+    }
+    // Trailing sparse photo projects are ordered larger count first (3 before 2).
+    for (let i = 1; i < trailing.length; i += 1) {
+      assert.ok(trailing[i - 1].tiles.length >= trailing[i].tiles.length);
+    }
   });
 });
 
@@ -138,6 +151,26 @@ describe('wall order', () => {
       photoProjects: [photoProject('c', { year: 2024 })],
     });
     assert.deepEqual(out.map((p) => p.id), ['a', 'c', 'b']);
+  });
+
+  test('photo projects with <= 3 photos move to the end unless pinned in wallOrder', () => {
+    const makePhotos = (id, n) =>
+      photoProject(id, {
+        year: 2025,
+        photos: Array.from({ length: n }, (_, i) => ({ src: `https://cdn/${id}-${i}.jpg`, alt: '', aspectRatio: 0.8 })),
+      });
+    const out = buildProjects({
+      films: [film('f1', { year: 2021 })],
+      photoProjects: [makePhotos('two', 2), makePhotos('six', 6), makePhotos('three', 3)],
+    });
+    assert.deepEqual(out.map((p) => p.id), ['six', 'f1', 'three', 'two']);
+
+    const pinned = buildProjects({
+      films: [film('f1', { year: 2021 })],
+      photoProjects: [makePhotos('two', 2), makePhotos('six', 6), makePhotos('three', 3)],
+      wallOrder: ['two'],
+    });
+    assert.deepEqual(pinned.map((p) => p.id), ['two', 'six', 'f1', 'three']);
   });
 });
 

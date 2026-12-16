@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "doctor": "node --env-file-if-exists=.env scripts/doctor.mjs",
     "prebuild": "node scripts/fetch-cms-content.mjs",
     "build": "vite build",
     "postbuild": "node scripts/project-pages.mjs",

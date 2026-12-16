@@ -3,6 +3,8 @@
 Portfolio website for visual artist Basile Deschamps (film & photography).
 React + Vite + Tailwind CSS, deployed on Vercel. Content lives in **Sanity CMS** (project `e9pgmdfm`).
 
+**Taking over the project?** Read [HANDOFF.md](HANDOFF.md) first (accounts, secrets, state of the new wall, open items). Run `npm run doctor` to check a fresh machine.
+
 ## Setup
 
 ```bash
@@ -14,6 +16,7 @@ npm run dev
 
 ## Commands
 
+- `npm run doctor` — Read-only check that this machine is ready (Node, dependencies, content snapshot, which optional secrets are set)
 - `npm run dev` — Start dev server (localhost:5173, auto-opens browser)
 - `npm run build` — Production build to `dist/` (runs `cms:fetch` first via `prebuild`)
 - `npm run preview` — Preview production build locally

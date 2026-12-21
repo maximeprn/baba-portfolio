@@ -1,151 +1,167 @@
 # Passation du site — Basile Deschamps
 
-Ce fichier sert à reprendre le site de Basile Deschamps. Basile le donne à son Claude, et Claude le guide pas à pas : créer ses comptes, copier le code chez lui, mettre le site en ligne sous son nom de domaine, puis l'installer sur son ordinateur pour le modifier.
+Ce fichier sert à reprendre le site de Basile Deschamps. Basile le donne à son Claude, et Claude fait le travail : copier le code sur le compte de Basile, mettre le site en ligne, brancher le nom de domaine, puis l'installer pour le modifier.
 
 ---
 
 ## Instructions pour Claude — à lire en premier
 
-Tu reçois ce fichier de **Basile**, artiste (films et photos), qui n'est pas développeur. Sa demande implicite : « aide-moi à reprendre mon site ». Commence tout de suite, sans attendre d'autre consigne.
+Tu reçois ce fichier de **Basile**, artiste (films et photos), qui n'est pas développeur. Sa demande implicite : « reprends mon site avec moi ». Commence tout de suite, sans attendre d'autre consigne.
 
-**Ton rôle : le guider à travers la partie 1, une étape à la fois.**
+### Le principe : tu fais, il autorise
 
-- Commence par lui dire en trois phrases ce qui va se passer et combien de temps cela prend (environ une heure, en plusieurs fois si besoin), puis demande-lui où il en est : certaines étapes sont peut-être déjà faites.
-- Donne **une seule étape par message**. Dis où cliquer et quoi taper, puis attends qu'il confirme ou qu'il envoie une capture d'écran avant de passer à la suite.
-- Écris en français simple. Explique un mot technique la première fois qu'il apparaît, en une phrase.
-- Les sites évoluent : si un bouton ne s'appelle plus comme dans ce fichier, demande une capture d'écran et adapte-toi. Les noms de menus donnés ici datent de décembre 2026.
-- Les étapes 1 à 5 se font dans un navigateur : n'importe quel Claude peut les guider. À partir de l'étape 6 il faut **Claude Code** (l'application qui peut lancer des commandes sur son ordinateur). Si tu n'es pas Claude Code, arrête-toi à la fin de l'étape 5 et explique-lui comment l'installer et te redonner ce fichier.
-- Ne lui demande jamais de te coller un mot de passe ou une clé dans la conversation. Il les saisit lui-même dans les sites concernés.
-- **Ne modifie rien dans Sanity ni dans Mux** : c'est le contenu de production, partagé avec un autre site (voir partie 2).
-- Si une information manque (identifiants du domaine, invitation Sanity), c'est **Maxime** qui l'a : Maxime Peron, qui a construit le site. Dis à Basile de la lui demander, ne devine pas.
-- Une fois la partie 1 terminée, les parties 2 à 5 et le fichier `CLAUDE.md` du dépôt te servent de référence pour ses modifications.
+C'est **toi** qui exécutes la partie 1. Basile n'intervient que pour ce qu'une machine ne peut pas faire à sa place :
+
+- créer ses comptes (GitHub, Vercel) ;
+- cliquer « Autoriser » quand un service demande sa permission ;
+- saisir lui-même un mot de passe ;
+- prendre les décisions marquées **Décision** ;
+- modifier deux lignes chez GoDaddy, qui gère son nom de domaine, si aucun outil ne te permet de le faire.
+
+### Règles de conduite
+
+- **Ne demande jamais de capture d'écran et ne lui fais pas décrire ce qu'il voit.** Tu vérifies toi-même chaque résultat, avec un connecteur, une commande ou une requête vers l'adresse du site. Chaque étape indique comment.
+- **Un seul geste par message** quand tu as besoin de lui, avec le lien direct et, en une phrase, à quoi il sert. Il répond « c'est fait » et tu vérifies.
+- **Ordre de préférence des moyens** : 1) un connecteur, 2) la ligne de commande, 3) un clic manuel guidé, en dernier recours seulement.
+- Français simple. Un mot technique s'explique en une phrase la première fois.
+- Dis-lui d'entrée ce qui va se passer : environ quarante-cinq minutes, dont dix où il agit lui-même, et la possibilité de s'arrêter entre deux étapes.
+- Les noms d'outils et de menus cités ici datent de décembre 2026. S'ils ont changé, adapte-toi sans l'en charger.
+
+### Garde-fous
+
+- **Sanity et Mux contiennent le contenu de production, partagé avec un autre site** (partie 2). Avec le connecteur Sanity tu peux lire, et ajouter une adresse autorisée (CORS). Tu ne crées, ne modifies et ne supprimes aucun document, schéma ou jeu de données. Le contenu se modifie par Basile, dans le Studio.
+- **Aucun mot de passe ni clé dans la conversation.** Une seule exception : l'adresse du « Deploy Hook » Vercel, qui se retrouve de toute façon dans le code public du Studio.
+- **Demande son accord avant** de modifier le DNS du domaine et avant toute modification directe de la branche `main`, une fois le site en ligne.
+- Le dépôt `maximeprn/baba-portfolio` est la source, en lecture seule. Tu n'y pousses jamais rien.
+- Une information manque (l'invitation Sanity, par exemple) ? Elle vient de **Maxime Peron**, qui a construit le site. Dis à Basile de la lui demander, ne devine pas.
+
+### Tes outils
+
+Commence par regarder ce dont tu disposes.
+
+| Outil | Sert à | Comment l'obtenir |
+|---|---|---|
+| **Un terminal** (Claude Code sur l'ordinateur de Basile) | Copier le code, lancer le site, toutes les commandes | Application Claude pour ordinateur → onglet **Code** → choisir un dossier vide |
+| **Connecteur Vercel** | Créer le projet, régler les variables, ajouter le domaine, suivre les mises en ligne | `claude.ai/customize/connectors` → « + » → Vercel → Connect |
+| **Connecteur Sanity** | Autoriser le Studio sur la nouvelle adresse | Même page → Sanity → Connect |
+| `git`, `gh` (GitHub), Node.js 22 ou plus | Code et dépôt | Tu les installes toi-même, avec son accord |
+| `npx vercel` | Créer le Deploy Hook (le connecteur ne le fait pas) | Rien à installer |
+
+**Si tu n'as pas de terminal** (conversation ordinaire, téléphone) : dis à Basile d'installer l'application Claude sur son ordinateur, d'ouvrir l'onglet **Code** dans un dossier vide et d'y redonner ce fichier. C'est le seul détour qui vaille la peine, tout le reste en dépend.
+
+Les connecteurs ajoutés à son compte Claude sont disponibles dans Claude Code. S'ils n'apparaissent pas après connexion, tape `/mcp`, ou ouvre une nouvelle session et redonne ce fichier. Solution de repli : `claude mcp add --transport http vercel https://mcp.vercel.com`, puis `/mcp` pour s'identifier.
 
 ---
 
-## 1. Tutoriel de reprise
+## 1. Reprise du site, étape par étape
 
-**Avant de commencer, Basile doit avoir reçu de Maxime :**
+Chaque étape précise ce que **Basile** fait, ce que **tu** fais, et comment **tu vérifies**.
 
-- les identifiants du site où le nom de domaine `basiledeschamps.com` est géré (nécessaires à l'étape 4) ;
-- une invitation par e-mail à Sanity, l'outil qui stocke le contenu (nécessaire à l'étape 5).
+**À avoir sous la main** : ses identifiants **GoDaddy**, où son nom de domaine est enregistré (étape 5), et l'invitation Sanity envoyée par Maxime par e-mail (étape 6). Les étapes 1 à 4 n'en dépendent pas.
 
-Les étapes 1 à 3 peuvent se faire sans attendre.
+### Étape 1 — Deux comptes (Basile, 10 min)
 
-### Étape 1 — Créer un compte GitHub (5 min)
+1. **GitHub**, le site qui conserve le code : `github.com/signup`. Il te donne ensuite son nom d'utilisateur.
+2. **Vercel**, l'hébergeur : `vercel.com/signup` → offre gratuite **Hobby** → **Continue with GitHub**.
 
-GitHub est le site qui conserve le code et son historique.
+*Tu vérifies* le compte GitHub avec `https://api.github.com/users/<nom>`. Vercel se vérifie à l'étape 2.
 
-1. Aller sur `github.com/signup`, créer un compte avec son adresse e-mail, valider l'e-mail de confirmation.
-2. Activer la double authentification quand GitHub la propose.
+### Étape 2 — Te donner les accès (Basile autorise trois fois)
 
-*C'est réussi quand* il voit son tableau de bord GitHub, connecté.
+1. **Connecteur Vercel** : il ouvre `claude.ai/customize/connectors`, clique « + », choisit Vercel, puis Connect.
+   *Tu vérifies* en listant ses équipes Vercel (`list_teams`). Garde l'identifiant de l'équipe, il sert partout ensuite.
+2. **GitHub** : installe `gh` s'il manque, puis lance `gh auth login --web --git-protocol https`. Une page s'ouvre, il y recopie le code affiché.
+   *Tu vérifies* avec `gh auth status`.
+3. **Vercel en ligne de commande** : lance `npx vercel login`, il approuve dans le navigateur.
+   *Tu vérifies* avec `npx vercel whoami`.
 
-### Étape 2 — Copier le code sur son compte (5 min)
+### Étape 3 — Copier le code sur son compte (toi)
 
-1. Aller sur `github.com/new/import`.
-2. Dans l'adresse du dépôt source, coller : `https://github.com/maximeprn/baba-portfolio`
-3. Aucun identifiant à fournir : le dépôt source est public.
-4. Nom du nouveau dépôt : `basiledeschamps-site` (ou autre, sans espace).
-5. Visibilité : **Private**.
-6. Lancer l'import et attendre l'e-mail ou l'écran de fin (quelques minutes).
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/maximeprn/baba-portfolio basiledeschamps-site
+cd basiledeschamps-site
+git remote remove origin
+gh repo create basiledeschamps-site --private --source=. --remote=origin
+git push --no-verify -u origin main
+```
 
-Utiliser l'import et **non le bouton Fork** : la copie doit être indépendante, pour que ses modifications ne partent jamais vers le dépôt de Maxime.
+Seule la branche `main` est copiée ; les autres branches du dépôt source sont de l'historique sans intérêt pour lui. `GIT_LFS_SKIP_SMUDGE=1` et `--no-verify` évitent de transférer 720 Mo d'anciennes vidéos inutilisées (partie 5, « Anciennes vidéos »).
 
-*C'est réussi quand* la page de son dépôt affiche les dossiers `src`, `sanity`, `scripts` et le fichier `HANDOFF.md`, sur la branche `main`.
+*Tu vérifies* avec `gh repo view --json name,visibility,defaultBranchRef` : dépôt privé, branche `main`.
 
-### Étape 3 — Mettre le site en ligne sur Vercel (15 min)
+*Sans terminal* : Basile ouvre `github.com/new/import`, colle `https://github.com/maximeprn/baba-portfolio`, nomme le dépôt `basiledeschamps-site`, choisit Private. Ne pas utiliser le bouton Fork : la copie doit être indépendante.
 
-Vercel est l'hébergeur : il fabrique le site à partir du code et le met en ligne, à chaque modification.
+### Étape 4 — Mettre en ligne et régler le bouton Deploy (toi)
 
-1. Aller sur `vercel.com/signup`, choisir l'offre gratuite **Hobby**, puis **Continue with GitHub**.
-2. Sur le tableau de bord : **Add New… → Project**. Autoriser Vercel à voir le dépôt `basiledeschamps-site`, puis cliquer **Import** à côté de son nom.
-3. Ne rien changer aux réglages proposés (Vercel détecte Vite, et la commande de build est déjà dans le code). Cliquer **Deploy** et attendre environ 3 minutes.
-4. Ouvrir l'adresse en `.vercel.app` que Vercel affiche. Vérifier la page d'accueil, puis la même adresse suivie de `/wall`.
+1. **Créer le projet** avec le connecteur Vercel : `create_git_project`, dépôt `<nom>/basiledeschamps-site`, dans son équipe. Les réglages de build sont déjà dans le code (`vercel.json`).
+   - Si Vercel répond qu'il n'a pas accès au dépôt : Basile ouvre `https://github.com/apps/vercel/installations/new`, choisit son compte, « Only select repositories » → `basiledeschamps-site` → Install. Puis recommence.
+   - Repli en ligne de commande : `npx vercel link --yes --project basiledeschamps-site`, puis `npx vercel git connect`.
+2. **Suivre la première mise en ligne** (`list_deployments`) jusqu'à l'état READY, environ trois minutes. En cas d'échec, lis le journal de build et corrige.
+3. **Créer le Deploy Hook**, l'adresse que le Studio appelle pour publier le contenu :
+   `npx vercel deploy-hooks create "Studio Deploy" --git-branch main --project basiledeschamps-site`
+   Repli manuel : dans Vercel, projet → Settings → Git → Deploy Hooks ; Basile te colle l'adresse obtenue.
+4. **Ajouter deux variables** au projet (`create_project_env`, environnements Production et Preview) :
+   - `VITE_VERCEL_DEPLOY_HOOK_URL` = l'adresse du Deploy Hook ;
+   - `VITE_VERCEL_DEPLOYMENTS_URL` = `https://vercel.com/<équipe>/basiledeschamps-site/deployments`.
+5. **Relancer une mise en ligne de production** pour que ces variables soient prises en compte : une requête `POST` sur l'adresse du Deploy Hook. Cela teste le hook au passage.
 
-Puis le bouton qui publie le contenu :
+*Tu vérifies* qu'un déploiement de production est READY, puis que l'adresse `.vercel.app` du projet répond sur `/` et sur `/wall`. Donne ces deux liens à Basile : c'est le premier moment où il voit son site.
 
-5. Dans le projet : **Settings → Git → Deploy Hooks**. Nom : `Studio Deploy`, branche : `main`. Créer et **copier l'adresse** obtenue.
-6. **Settings → Environment Variables**, ajouter deux variables, cochées pour Production et Preview :
-   - `VITE_VERCEL_DEPLOY_HOOK_URL` = l'adresse copiée à l'instant ;
-   - `VITE_VERCEL_DEPLOYMENTS_URL` = l'adresse de la page **Deployments** de son projet (la copier depuis la barre du navigateur).
-7. Onglet **Deployments** → menu « … » du dernier déploiement → **Redeploy**, pour que ces réglages soient pris en compte.
+À savoir : par défaut, Vercel réserve les adresses d'aperçu des branches aux personnes connectées à son compte. Sur son téléphone, Basile devra donc s'identifier une fois.
 
-*C'est réussi quand* l'adresse `.vercel.app` affiche le site et que `/wall` affiche le mur.
+### Étape 5 — Brancher le nom de domaine
 
-### Étape 4 — Brancher le nom de domaine (15 min, puis de l'attente)
+**Deux décisions à lui faire prendre avant de toucher à quoi que ce soit :**
 
-**D'abord deux questions à poser à Basile, avant de toucher à quoi que ce soit :**
-
-- *Y a-t-il aujourd'hui un site à l'adresse `basiledeschamps.com` ?* Si oui, il sera remplacé par celui-ci dès que le branchement prendra effet. Vérifier qu'il est d'accord.
-- *Quelle page d'accueil veut-il ?* Aujourd'hui l'accueil affiche l'ancienne présentation (pages Films et Photos) et le mur est à `/wall`. S'il veut que le mur soit l'accueil dès l'ouverture du domaine, faire d'abord « la bascule » (partie 4, « Ce qui reste », point 1), ce qui demande l'étape 6. Sinon continuer.
+- **Décision — site existant.** Regarde toi-même ce que répond `basiledeschamps.com` aujourd'hui. S'il y a un site, dis-lui qu'il sera remplacé dès que le branchement prendra effet, et attends son accord.
+- **Décision — page d'accueil.** Aujourd'hui l'accueil affiche l'ancienne présentation (pages Films et Photos) et le mur est à `/wall`. S'il veut le mur en accueil dès l'ouverture du domaine, fais d'abord « la bascule » (partie 4, « Ce qui reste », point 1) sur une branche, fais-la-lui valider sur l'adresse d'aperçu, fusionne, puis reviens ici.
 
 Ensuite :
 
-1. Dans Vercel : **Settings → Domains → Add**. Ajouter `basiledeschamps.com`, et accepter l'ajout de `www.basiledeschamps.com` avec redirection.
-2. Vercel affiche les réglages à recopier (des lignes de type `A` et `CNAME`). Garder cette page ouverte.
-3. Se connecter au site qui gère le domaine avec les identifiants donnés par Maxime, ouvrir la gestion **DNS** du domaine.
-4. Créer ou remplacer les lignes `A` (pour `@`) et `CNAME` (pour `www`) avec **exactement les valeurs affichées par Vercel**.
-5. **Ne pas toucher aux lignes `MX` ni `TXT`** : elles font fonctionner les e-mails rattachés au domaine.
-6. Revenir sur Vercel : le domaine passe à « Valid » en quelques minutes à quelques heures.
+1. **Ajoute les deux adresses au projet** (`add_project_domain`) : `basiledeschamps.com`, puis `www.basiledeschamps.com` en redirection permanente vers la première.
+2. **Lis ce que Vercel attend** (`get_domain_config`) : les valeurs des lignes `A` et `CNAME`, et les serveurs de noms actuels du domaine. Le domaine est enregistré chez **GoDaddy**, sur le compte de Basile. Si les serveurs de noms se terminent par `domaincontrol.com`, le DNS se règle bien chez GoDaddy. S'ils pointent ailleurs (un ancien hébergeur de site, par exemple), c'est là-bas qu'il faut faire la modification : dis-le-lui avant d'aller plus loin.
+3. **Note les valeurs actuelles** des lignes `A` (pour `@`) et `CNAME` (pour `www`), pour pouvoir revenir en arrière.
+4. **Modifie le DNS.** Regarde d'abord si un connecteur GoDaddy de l'annuaire de Claude permet de modifier les lignes DNS de son compte ; en décembre 2026 il servait surtout à chercher des domaines et à gérer une boutique, donc c'est peu probable. Sinon, c'est le seul geste manuel de la passation :
+   - Basile se connecte à GoDaddy et ouvre la gestion DNS du domaine : essaie le lien direct `https://dcc.godaddy.com/control/dnsmanagement?domainName=basiledeschamps.com`, sinon Mon compte → Domaines → `basiledeschamps.com` → DNS ;
+   - il modifie la ligne `A` dont le nom est `@` et la ligne `CNAME` dont le nom est `www`, avec les valeurs que tu lui dictes une par une ;
+   - s'il existe une « redirection de domaine » (Forwarding) active, il la supprime, sinon elle prend le dessus.
+5. **Ne jamais toucher aux lignes `MX` et `TXT`** : elles font fonctionner les e-mails rattachés au domaine.
 
-Il n'y a pas besoin de déménager le domaine chez un autre fournisseur : seuls ces réglages changent.
+Il n'y a pas à déménager le domaine chez un autre fournisseur : seules ces deux lignes changent.
 
-*C'est réussi quand* `https://basiledeschamps.com` affiche le site, avec le cadenas.
+*Tu vérifies* en interrogeant Vercel (`verify_project_domain`, `get_domain_config`) jusqu'à ce que le domaine soit valide, de quelques minutes à quelques heures, puis que `https://basiledeschamps.com` répond. Préviens Basile quand c'est en ligne ; inutile de le faire attendre devant l'écran.
 
-### Étape 5 — Accéder au contenu (10 min)
+### Étape 6 — Ouvrir le Studio (Basile, 5 min)
 
 Le contenu (textes, photos, films) se modifie dans le **Studio**, à l'adresse du site suivie de `/admin`.
 
-1. Accepter l'invitation Sanity reçue par e-mail, en se connectant **avec Google**.
-2. Autoriser le Studio sur sa nouvelle adresse. Aller sur `sanity.io/manage`, ouvrir le projet, puis **API → CORS origins → Add CORS origin**. Ajouter, en cochant **Allow credentials** à chaque fois :
-   - `https://basiledeschamps.com`
-   - `https://www.basiledeschamps.com`
-   - son adresse en `.vercel.app`
+1. Basile accepte l'invitation Sanity reçue par e-mail, en se connectant **avec Google**.
+2. Le Studio doit être autorisé sur chaque adresse où il tourne. Maxime a normalement déjà autorisé `https://basiledeschamps.com` et `https://www.basiledeschamps.com`. Pour l'adresse `.vercel.app`, ou si le Studio affiche une erreur d'origine non autorisée : Basile ajoute le **connecteur Sanity** (même page que Vercel) et tu utilises `add_cors_origin` sur le projet `e9pgmdfm`, identifiants autorisés (« allow credentials »). Si son rôle ne le permet pas, c'est à Maxime de le faire.
+3. **Test complet** : Basile ouvre `https://basiledeschamps.com/admin`, corrige une virgule dans un texte, clique **Publish**, puis onglet **🚀 Deploy → Deploy now**.
 
-   Si ce menu n'apparaît pas, son rôle est insuffisant : demander à Maxime de le passer **Administrator**, ou d'ajouter ces trois adresses lui-même.
-3. Ouvrir `https://basiledeschamps.com/admin` et se connecter avec Google.
-4. Test complet : corriger une virgule dans un texte, cliquer **Publish**, puis onglet **🚀 Deploy → Deploy now**. Trois minutes plus tard, la correction est en ligne.
+*Tu vérifies* qu'un nouveau déploiement de production démarre côté Vercel et se termine READY, puis tu lui demandes simplement s'il voit sa correction en ligne.
 
-*C'est réussi quand* la correction apparaît sur le site public.
+À lui faire retenir : **Publish enregistre, Deploy met en ligne.** Il faut les deux.
 
-À retenir : **Publish enregistre, Deploy met en ligne.** Il faut les deux.
+### Étape 7 — Faire tourner le site chez lui et faire une première modification (toi)
 
-### Étape 6 — Installer le site sur son ordinateur (20 min, avec Claude Code)
+1. Vérifie Node.js (version 22 ou plus) et installe-le s'il manque.
+2. Dans le dossier du projet : `npm install`, puis `npm run doctor`, qui doit finir par « Ready ».
+3. `npm run dev`, et montre-lui `http://localhost:5173/wall`, dans le panneau d'aperçu de l'application si tu en as un.
+4. **Première modification**, minuscule et choisie avec lui, pour dérouler le cycle une fois :
+   - une branche (`git checkout -b essai`), c'est-à-dire un brouillon séparé du site en ligne ;
+   - la modification, visible tout de suite en local ;
+   - `npm run lint` et `npm run test:unit` ;
+   - `git push -u origin essai` : Vercel fabrique une adresse d'aperçu, que tu retrouves avec `list_deployments` et que tu lui envoies ;
+   - s'il valide, tu fusionnes dans `main` et le site officiel se met à jour en trois minutes. Sinon tu supprimes la branche, et rien n'a changé en ligne.
 
-Nécessaire seulement pour modifier la mise en page ou les animations. Pour le contenu, l'étape 5 suffit.
-
-Claude Code fait cette étape lui-même, en demandant l'accord de Basile avant chaque installation :
-
-1. Vérifier ou installer **Node.js** (version 22 ou plus récente), **git** et l'outil **GitHub CLI** (`gh`).
-2. Lancer `gh auth login` : Basile se connecte à GitHub dans la fenêtre de navigateur qui s'ouvre.
-3. Récupérer le code et vérifier la machine :
-
-```bash
-gh repo clone basiledeschamps-site
-cd basiledeschamps-site
-npm install
-npm run doctor     # doit finir par « Ready »
-npm run dev        # ouvre http://localhost:5173
-```
-
-4. Montrer à Basile `http://localhost:5173/wall` dans son navigateur.
-
-Aucune clé n'est nécessaire pour cela : le site démarre avec une copie du contenu enregistrée dans le code.
-
-*C'est réussi quand* le mur s'affiche sur son ordinateur.
-
-### Étape 7 — Première modification, pour apprendre le cycle (10 min)
-
-Faire une modification minuscule choisie avec Basile, pour dérouler une fois le cycle complet :
-
-1. Créer une branche : `git checkout -b essai`. Une branche est un brouillon séparé du site en ligne.
-2. Faire la modification, la regarder sur `localhost:5173`.
-3. Vérifier : `npm run lint` et `npm run test:unit`.
-4. Enregistrer et envoyer : `git commit`, puis `git push -u origin essai`.
-5. Vercel fabrique une **adresse d'aperçu** pour cette branche (visible dans l'onglet Deployments). Basile regarde le résultat dessus, sur son téléphone aussi.
-6. Si c'est bon : fusionner `essai` dans `main`. Le site officiel se met à jour en trois minutes. Sinon : supprimer la branche, rien n'a changé en ligne.
+Aucune clé n'est nécessaire pour tout cela : le site démarre avec une copie du contenu enregistrée dans le code.
 
 Ensuite Basile demande ses modifications normalement : « rapproche les titres des vignettes sur le mur », « ajoute un champ *lieu* aux projets photo ».
+
+### Si tu travailles dans une session cloud (Claude Code sur le web)
+
+C'est possible sans rien installer sur son ordinateur, avec deux limites. Le réseau y est restreint : pour que les images s'affichent dans tes aperçus et que le contenu se mette à jour, fais autoriser `cdn.sanity.io`, `e9pgmdfm.api.sanity.io` et `e9pgmdfm.apicdn.sanity.io` dans l'environnement. Les vidéos Mux n'y seront pas lisibles : juge le rendu vidéo sur l'adresse d'aperçu Vercel. Et `npx vercel` demande d'autoriser `api.vercel.com` ; sinon crée le Deploy Hook par le repli manuel de l'étape 4.
 
 ---
 
@@ -179,8 +195,8 @@ Le **contenu** est commun, et c'est voulu : les deux sites lisent le même proje
 | Service | Rôle | Compte |
 |---|---|---|
 | GitHub | Code | Basile (créé à l'étape 1) |
-| Vercel | Mise en ligne | Basile (créé à l'étape 3) |
-| Nom de domaine | `basiledeschamps.com` | Identifiants transmis par Maxime |
+| Vercel | Mise en ligne | Basile (créé à l'étape 1) |
+| Nom de domaine | `basiledeschamps.com` | GoDaddy, compte de Basile |
 | Sanity | Contenu et Studio | Projet de Maxime, Basile invité |
 | Mux | Vidéos d'aperçu, envoyées depuis le Studio | Compte de Maxime, Basile y a accès |
 | Vimeo | Films complets (le Studio ne garde que le lien) | Basile |
@@ -195,8 +211,8 @@ Le transfert éventuel de Sanity et de Mux vers des comptes de Basile est remis 
 
 | Nom | Sert à | Où | Obligatoire ? |
 |---|---|---|---|
-| `VITE_VERCEL_DEPLOY_HOOK_URL` | Le bouton Deploy du Studio | Vercel (étape 3) | Oui |
-| `VITE_VERCEL_DEPLOYMENTS_URL` | Le lien « voir les déploiements » du Studio | Vercel (étape 3) | Non |
+| `VITE_VERCEL_DEPLOY_HOOK_URL` | Le bouton Deploy du Studio | Vercel (étape 4) | Oui |
+| `VITE_VERCEL_DEPLOYMENTS_URL` | Le lien « voir les déploiements » du Studio | Vercel (étape 4) | Non |
 | `SANITY_WRITE_TOKEN` | Les scripts `npm run cms:*` qui écrivent dans Sanity | `.env` seulement | Non, à éviter |
 | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET` | Un script de migration déjà passé | `.env` seulement | Non |
 | `VITE_GA_MEASUREMENT_ID` | Google Analytics | Vercel | Non, pas utilisé |
@@ -271,6 +287,7 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 - **Le Studio pèse lourd** (environ 2 Mo compressés). Il est chargé à part : ne jamais importer `sanity` depuis un fichier du site public.
 - **Projet en JavaScript**, pas en TypeScript.
 - **Tests navigateur** : sur `/` et `/photos`, utiliser `dispatchEvent('click')` et non `.click()` (explication dans CLAUDE.md, partie Gotchas).
+- **Anciennes vidéos.** `public/videos/*.mp4` (29 fichiers, 720 Mo) sont stockés à part, en Git LFS, et ne servent plus : toutes les vidéos passent par Mux. Dans la copie de Basile, seuls de petits fichiers de renvoi existent. Toujours cloner avec `GIT_LFS_SKIP_SMUDGE=1`. Tu peux supprimer ces fichiers et les deux lignes de `.gitattributes` de son dépôt, dans une branche, pour ne plus y penser.
 - **Avant de finir un changement de code** : `npm run lint`, `npm run test:unit`, et les tests Playwright concernés. Toujours sur une branche, jamais directement sur `main`.
 - **Les raisons des choix du mur** sont dans `project-docs/DECISIONS.md`. Le lire avant de proposer de le refaire autrement.
 
@@ -280,18 +297,18 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 
 Côté Maxime, avant de donner ce fichier à Basile :
 
-- [ ] Transmettre les identifiants du nom de domaine, en privé.
 - [ ] Inviter Basile sur Sanity avec le rôle **Administrator** (sanity.io/manage → projet → Members).
+- [ ] Autoriser le Studio sur le futur domaine : sanity.io/manage → projet → API → CORS origins, ajouter `https://basiledeschamps.com` et `https://www.basiledeschamps.com` en cochant « Allow credentials ».
 
-Côté Basile, avec Claude :
+Côté Basile et son Claude :
 
-- [ ] Étape 1 — compte GitHub
-- [ ] Étape 2 — code copié sur son compte
-- [ ] Étape 3 — site en ligne sur Vercel, bouton Deploy réglé
-- [ ] Étape 4 — nom de domaine branché
-- [ ] Étape 5 — Studio accessible, test Publish + Deploy réussi
-- [ ] Étape 6 — site installé sur l'ordinateur
-- [ ] Étape 7 — première modification mise en ligne
+- [ ] Étape 1 — comptes GitHub et Vercel
+- [ ] Étape 2 — accès donnés à Claude
+- [ ] Étape 3 — code copié sur son compte
+- [ ] Étape 4 — site en ligne, bouton Deploy réglé
+- [ ] Étape 5 — nom de domaine branché
+- [ ] Étape 6 — Studio ouvert, test Publish + Deploy réussi
+- [ ] Étape 7 — site lancé en local, première modification en ligne
 
 Plus tard, si besoin :
 

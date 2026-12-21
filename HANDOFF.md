@@ -1,121 +1,211 @@
 # Passation du site — Basile Deschamps
 
-Ce fichier explique tout ce qu'il faut pour reprendre le site : où il vit, quels comptes il utilise, comment l'installer, comment le modifier, et où en est la nouvelle version (le « wall »).
-
-Il est écrit pour deux lecteurs : **Basile**, et **le Claude de Basile**. Le détail technique complet est dans [CLAUDE.md](CLAUDE.md), que Claude Code lit tout seul à l'ouverture du dossier.
-
-> **Ce dépôt GitHub est public.** Aucun mot de passe ni clé ne doit y être écrit. Les secrets vont dans un fichier `.env` sur ta machine (jamais envoyé sur GitHub) et dans les réglages Vercel. Voir la section 4.
+Ce fichier sert à reprendre le site de Basile Deschamps. Basile le donne à son Claude, et Claude le guide pas à pas : créer ses comptes, copier le code chez lui, mettre le site en ligne sous son nom de domaine, puis l'installer sur son ordinateur pour le modifier.
 
 ---
 
-## 1. Démarrer avec Claude (le plus simple)
+## Instructions pour Claude — à lire en premier
 
-1. Installe [Claude Code](https://claude.com/claude-code) et [Node.js](https://nodejs.org) (version 22 ou plus récente).
-2. Ouvre Claude Code dans un dossier vide et colle ce message :
+Tu reçois ce fichier de **Basile**, artiste (films et photos), qui n'est pas développeur. Sa demande implicite : « aide-moi à reprendre mon site ». Commence tout de suite, sans attendre d'autre consigne.
 
-```text
-Clone le dépôt https://github.com/maximeprn/baba-portfolio et place-toi sur la
-branche feat/s4-wall (c'est la version en production). Lis HANDOFF.md et
-CLAUDE.md en entier. Lance ensuite `npm install`, puis `npm run doctor`, et
-corrige tout ce qui est marqué FAIL. Démarre le site avec `npm run dev` et
-dis-moi quand je peux l'ouvrir sur http://localhost:5173/wall.
-Avant de modifier quoi que ce soit, crée une nouvelle branche.
-```
+**Ton rôle : le guider à travers la partie 1, une étape à la fois.**
 
-3. Ensuite, demande tes modifications en français, normalement. Exemples : « rapproche les titres des vignettes sur le wall », « ajoute un champ *lieu* aux projets photo ».
+- Commence par lui dire en trois phrases ce qui va se passer et combien de temps cela prend (environ une heure, en plusieurs fois si besoin), puis demande-lui où il en est : certaines étapes sont peut-être déjà faites.
+- Donne **une seule étape par message**. Dis où cliquer et quoi taper, puis attends qu'il confirme ou qu'il envoie une capture d'écran avant de passer à la suite.
+- Écris en français simple. Explique un mot technique la première fois qu'il apparaît, en une phrase.
+- Les sites évoluent : si un bouton ne s'appelle plus comme dans ce fichier, demande une capture d'écran et adapte-toi. Les noms de menus donnés ici datent de décembre 2026.
+- Les étapes 1 à 5 se font dans un navigateur : n'importe quel Claude peut les guider. À partir de l'étape 6 il faut **Claude Code** (l'application qui peut lancer des commandes sur son ordinateur). Si tu n'es pas Claude Code, arrête-toi à la fin de l'étape 5 et explique-lui comment l'installer et te redonner ce fichier.
+- Ne lui demande jamais de te coller un mot de passe ou une clé dans la conversation. Il les saisit lui-même dans les sites concernés.
+- **Ne modifie rien dans Sanity ni dans Mux** : c'est le contenu de production, partagé avec un autre site (voir partie 2).
+- Si une information manque (identifiants du domaine, invitation Sanity), c'est **Maxime** qui l'a : Maxime Peron, qui a construit le site. Dis à Basile de la lui demander, ne devine pas.
+- Une fois la partie 1 terminée, les parties 2 à 5 et le fichier `CLAUDE.md` du dépôt te servent de référence pour ses modifications.
 
-À la main, sans Claude, c'est quatre commandes :
+---
+
+## 1. Tutoriel de reprise
+
+**Avant de commencer, Basile doit avoir reçu de Maxime :**
+
+- les identifiants du site où le nom de domaine `basiledeschamps.com` est géré (nécessaires à l'étape 4) ;
+- une invitation par e-mail à Sanity, l'outil qui stocke le contenu (nécessaire à l'étape 5).
+
+Les étapes 1 à 3 peuvent se faire sans attendre.
+
+### Étape 1 — Créer un compte GitHub (5 min)
+
+GitHub est le site qui conserve le code et son historique.
+
+1. Aller sur `github.com/signup`, créer un compte avec son adresse e-mail, valider l'e-mail de confirmation.
+2. Activer la double authentification quand GitHub la propose.
+
+*C'est réussi quand* il voit son tableau de bord GitHub, connecté.
+
+### Étape 2 — Copier le code sur son compte (5 min)
+
+1. Aller sur `github.com/new/import`.
+2. Dans l'adresse du dépôt source, coller : `https://github.com/maximeprn/baba-portfolio`
+3. Aucun identifiant à fournir : le dépôt source est public.
+4. Nom du nouveau dépôt : `basiledeschamps-site` (ou autre, sans espace).
+5. Visibilité : **Private**.
+6. Lancer l'import et attendre l'e-mail ou l'écran de fin (quelques minutes).
+
+Utiliser l'import et **non le bouton Fork** : la copie doit être indépendante, pour que ses modifications ne partent jamais vers le dépôt de Maxime.
+
+*C'est réussi quand* la page de son dépôt affiche les dossiers `src`, `sanity`, `scripts` et le fichier `HANDOFF.md`, sur la branche `main`.
+
+### Étape 3 — Mettre le site en ligne sur Vercel (15 min)
+
+Vercel est l'hébergeur : il fabrique le site à partir du code et le met en ligne, à chaque modification.
+
+1. Aller sur `vercel.com/signup`, choisir l'offre gratuite **Hobby**, puis **Continue with GitHub**.
+2. Sur le tableau de bord : **Add New… → Project**. Autoriser Vercel à voir le dépôt `basiledeschamps-site`, puis cliquer **Import** à côté de son nom.
+3. Ne rien changer aux réglages proposés (Vercel détecte Vite, et la commande de build est déjà dans le code). Cliquer **Deploy** et attendre environ 3 minutes.
+4. Ouvrir l'adresse en `.vercel.app` que Vercel affiche. Vérifier la page d'accueil, puis la même adresse suivie de `/wall`.
+
+Puis le bouton qui publie le contenu :
+
+5. Dans le projet : **Settings → Git → Deploy Hooks**. Nom : `Studio Deploy`, branche : `main`. Créer et **copier l'adresse** obtenue.
+6. **Settings → Environment Variables**, ajouter deux variables, cochées pour Production et Preview :
+   - `VITE_VERCEL_DEPLOY_HOOK_URL` = l'adresse copiée à l'instant ;
+   - `VITE_VERCEL_DEPLOYMENTS_URL` = l'adresse de la page **Deployments** de son projet (la copier depuis la barre du navigateur).
+7. Onglet **Deployments** → menu « … » du dernier déploiement → **Redeploy**, pour que ces réglages soient pris en compte.
+
+*C'est réussi quand* l'adresse `.vercel.app` affiche le site et que `/wall` affiche le mur.
+
+### Étape 4 — Brancher le nom de domaine (15 min, puis de l'attente)
+
+**D'abord deux questions à poser à Basile, avant de toucher à quoi que ce soit :**
+
+- *Y a-t-il aujourd'hui un site à l'adresse `basiledeschamps.com` ?* Si oui, il sera remplacé par celui-ci dès que le branchement prendra effet. Vérifier qu'il est d'accord.
+- *Quelle page d'accueil veut-il ?* Aujourd'hui l'accueil affiche l'ancienne présentation (pages Films et Photos) et le mur est à `/wall`. S'il veut que le mur soit l'accueil dès l'ouverture du domaine, faire d'abord « la bascule » (partie 4, « Ce qui reste », point 1), ce qui demande l'étape 6. Sinon continuer.
+
+Ensuite :
+
+1. Dans Vercel : **Settings → Domains → Add**. Ajouter `basiledeschamps.com`, et accepter l'ajout de `www.basiledeschamps.com` avec redirection.
+2. Vercel affiche les réglages à recopier (des lignes de type `A` et `CNAME`). Garder cette page ouverte.
+3. Se connecter au site qui gère le domaine avec les identifiants donnés par Maxime, ouvrir la gestion **DNS** du domaine.
+4. Créer ou remplacer les lignes `A` (pour `@`) et `CNAME` (pour `www`) avec **exactement les valeurs affichées par Vercel**.
+5. **Ne pas toucher aux lignes `MX` ni `TXT`** : elles font fonctionner les e-mails rattachés au domaine.
+6. Revenir sur Vercel : le domaine passe à « Valid » en quelques minutes à quelques heures.
+
+Il n'y a pas besoin de déménager le domaine chez un autre fournisseur : seuls ces réglages changent.
+
+*C'est réussi quand* `https://basiledeschamps.com` affiche le site, avec le cadenas.
+
+### Étape 5 — Accéder au contenu (10 min)
+
+Le contenu (textes, photos, films) se modifie dans le **Studio**, à l'adresse du site suivie de `/admin`.
+
+1. Accepter l'invitation Sanity reçue par e-mail, en se connectant **avec Google**.
+2. Autoriser le Studio sur sa nouvelle adresse. Aller sur `sanity.io/manage`, ouvrir le projet, puis **API → CORS origins → Add CORS origin**. Ajouter, en cochant **Allow credentials** à chaque fois :
+   - `https://basiledeschamps.com`
+   - `https://www.basiledeschamps.com`
+   - son adresse en `.vercel.app`
+
+   Si ce menu n'apparaît pas, son rôle est insuffisant : demander à Maxime de le passer **Administrator**, ou d'ajouter ces trois adresses lui-même.
+3. Ouvrir `https://basiledeschamps.com/admin` et se connecter avec Google.
+4. Test complet : corriger une virgule dans un texte, cliquer **Publish**, puis onglet **🚀 Deploy → Deploy now**. Trois minutes plus tard, la correction est en ligne.
+
+*C'est réussi quand* la correction apparaît sur le site public.
+
+À retenir : **Publish enregistre, Deploy met en ligne.** Il faut les deux.
+
+### Étape 6 — Installer le site sur son ordinateur (20 min, avec Claude Code)
+
+Nécessaire seulement pour modifier la mise en page ou les animations. Pour le contenu, l'étape 5 suffit.
+
+Claude Code fait cette étape lui-même, en demandant l'accord de Basile avant chaque installation :
+
+1. Vérifier ou installer **Node.js** (version 22 ou plus récente), **git** et l'outil **GitHub CLI** (`gh`).
+2. Lancer `gh auth login` : Basile se connecte à GitHub dans la fenêtre de navigateur qui s'ouvre.
+3. Récupérer le code et vérifier la machine :
 
 ```bash
-git clone https://github.com/maximeprn/baba-portfolio && cd baba-portfolio
-git checkout feat/s4-wall
+gh repo clone basiledeschamps-site
+cd basiledeschamps-site
 npm install
-npm run doctor     # vérifie que tout est prêt
+npm run doctor     # doit finir par « Ready »
 npm run dev        # ouvre http://localhost:5173
 ```
 
-Aucun secret n'est nécessaire pour lancer le site et modifier le code : le contenu vient d'une copie enregistrée dans le dépôt (`src/data/cms.json`).
+4. Montrer à Basile `http://localhost:5173/wall` dans son navigateur.
+
+Aucune clé n'est nécessaire pour cela : le site démarre avec une copie du contenu enregistrée dans le code.
+
+*C'est réussi quand* le mur s'affiche sur son ordinateur.
+
+### Étape 7 — Première modification, pour apprendre le cycle (10 min)
+
+Faire une modification minuscule choisie avec Basile, pour dérouler une fois le cycle complet :
+
+1. Créer une branche : `git checkout -b essai`. Une branche est un brouillon séparé du site en ligne.
+2. Faire la modification, la regarder sur `localhost:5173`.
+3. Vérifier : `npm run lint` et `npm run test:unit`.
+4. Enregistrer et envoyer : `git commit`, puis `git push -u origin essai`.
+5. Vercel fabrique une **adresse d'aperçu** pour cette branche (visible dans l'onglet Deployments). Basile regarde le résultat dessus, sur son téléphone aussi.
+6. Si c'est bon : fusionner `essai` dans `main`. Le site officiel se met à jour en trois minutes. Sinon : supprimer la branche, rien n'a changé en ligne.
+
+Ensuite Basile demande ses modifications normalement : « rapproche les titres des vignettes sur le mur », « ajoute un champ *lieu* aux projets photo ».
 
 ---
 
-## 2. Deux façons de modifier le site
+## 2. Comment le site est organisé
 
 | Tu veux changer… | Où | Besoin de code ? |
 |---|---|---|
 | Un texte, une photo, un film, l'ordre des projets, la bio, le contact | Le Studio : `/admin` sur le site | Non |
-| La mise en page, les animations, les couleurs, une nouvelle fonction | Le code, avec Claude | Oui |
+| La mise en page, les animations, les couleurs, une nouvelle fonction | Le code, avec Claude Code | Oui |
 
-**Contenu (Studio).** Va sur `https://baba-portfolio-three.vercel.app/admin`, connecte-toi avec Google, modifie, clique **Publish**. Le site public ne change qu'après un clic sur **Deploy now** dans l'onglet 🚀 Deploy du Studio (environ 2 minutes). Attention : ce bouton a besoin d'un réglage qui manque aujourd'hui sur Vercel, voir la section 6.
+### Deux sites, un seul contenu
 
-**Code.** Le cycle est toujours le même :
+Il existe deux sites construits sur la même base :
 
-1. créer une branche (`git checkout -b ma-modif`) ;
-2. modifier, regarder le résultat sur `localhost:5173` ;
-3. vérifier : `npm run lint`, `npm run test:unit`, `npx playwright test --project=chromium` ;
-4. pousser la branche : Vercel fabrique tout seul une adresse d'aperçu pour la regarder ;
-5. si c'est bon, fusionner dans la branche de production (section 3).
+| | Site officiel | Version de Maxime |
+|---|---|---|
+| À qui | Basile | Maxime, comme pièce de son portfolio |
+| Code | Le dépôt GitHub de Basile | `maximeprn/baba-portfolio` |
+| Hébergement | Le Vercel de Basile | Le Vercel de Maxime |
+| Adresse | `basiledeschamps.com` | `baba-portfolio-three.vercel.app` |
+
+Le **code** est séparé : ce que Basile modifie ne touche pas la version de Maxime, et inversement.
+
+Le **contenu** est commun, et c'est voulu : les deux sites lisent le même projet Sanity (`e9pgmdfm`) et les mêmes vidéos Mux. Conséquences :
+
+- une photo ou une vidéo supprimée dans le Studio ou dans Mux disparaît des deux sites ;
+- ajouter un champ dans le Studio est sans risque ; **renommer ou supprimer un champ existant** peut casser la version de Maxime. Le prévenir avant.
+
+### Les services
+
+| Service | Rôle | Compte |
+|---|---|---|
+| GitHub | Code | Basile (créé à l'étape 1) |
+| Vercel | Mise en ligne | Basile (créé à l'étape 3) |
+| Nom de domaine | `basiledeschamps.com` | Identifiants transmis par Maxime |
+| Sanity | Contenu et Studio | Projet de Maxime, Basile invité |
+| Mux | Vidéos d'aperçu, envoyées depuis le Studio | Compte de Maxime, Basile y a accès |
+| Vimeo | Films complets (le Studio ne garde que le lien) | Basile |
+
+Le transfert éventuel de Sanity et de Mux vers des comptes de Basile est remis à plus tard.
 
 ---
 
-## 3. Où vit le site
+## 3. Clés et réglages
 
-| Élément | Valeur |
-|---|---|
-| Code | GitHub, dépôt public `maximeprn/baba-portfolio` |
-| Hébergement | Vercel, projet `baba-portfolio`, équipe `maximeprns-projects` |
-| Adresse en ligne | `https://baba-portfolio-three.vercel.app` |
-| Nouvelle version | `https://baba-portfolio-three.vercel.app/wall` |
-| Studio (contenu) | `https://baba-portfolio-three.vercel.app/admin` |
-| Contenu | Sanity, projet `e9pgmdfm`, jeu de données `production` |
-| Vidéos d'aperçu | Mux (envoyées depuis le Studio) |
-| Films complets | Vimeo (le Studio stocke seulement le lien) |
-| Domaine prévu | `basiledeschamps.com` — **pas encore relié à Vercel** |
+**Aucun mot de passe ni clé n'est écrit dans le code, et aucun ne doit l'être.** Ils se rangent dans Vercel (Settings → Environment Variables) ou dans un fichier `.env` sur l'ordinateur, que git ignore. Le modèle est `.env.example`.
 
-**Branches, à savoir absolument.** Les dernières mises en production Vercel ont été construites depuis la branche **`feat/s4-wall`**, pas depuis `main`. `main` contient l'ancien site sans le wall et a six mois de retard. Tant que ce n'est pas rangé (section 6), on travaille à partir de `feat/s4-wall`.
-
----
-
-## 4. Comptes, accès et secrets
-
-### Comptes
-
-| Service | À quoi il sert | Qui possède le compte | Accès de Basile |
+| Nom | Sert à | Où | Obligatoire ? |
 |---|---|---|---|
-| GitHub | Le code | Maxime (`maximeprn`), dépôt public | Lire et cloner : libre. **Pousser des modifications : Maxime doit l'ajouter comme collaborateur** (Settings → Collaborators). Public ne suffit pas pour écrire. |
-| Sanity | Contenu + Studio | Maxime, projet `e9pgmdfm` | Maxime l'invite avec le rôle **Administrator** (sanity.io/manage → projet → Members) |
-| Vercel | Mise en ligne | Maxime, équipe `maximeprns-projects` | Pas indispensable : pousser sur GitHub déclenche la mise en ligne. Voir la note ci-dessous. |
-| Mux | Vidéos d'aperçu | Maxime | Basile a déjà un accès |
-| Vimeo | Films complets | Basile (à confirmer) | — |
-| Nom de domaine | `basiledeschamps.com` | — | Maxime transmet les identifiants à Basile, en privé |
-| Google Analytics | Statistiques | — | Non utilisé, rien à faire |
+| `VITE_VERCEL_DEPLOY_HOOK_URL` | Le bouton Deploy du Studio | Vercel (étape 3) | Oui |
+| `VITE_VERCEL_DEPLOYMENTS_URL` | Le lien « voir les déploiements » du Studio | Vercel (étape 3) | Non |
+| `SANITY_WRITE_TOKEN` | Les scripts `npm run cms:*` qui écrivent dans Sanity | `.env` seulement | Non, à éviter |
+| `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET` | Un script de migration déjà passé | `.env` seulement | Non |
+| `VITE_GA_MEASUREMENT_ID` | Google Analytics | Vercel | Non, pas utilisé |
 
-**Note Vercel.** Inviter une deuxième personne sur un compte Vercel demande l'offre payante (Pro, facturée par membre) ; l'offre gratuite est prévue pour une seule personne. Deux solutions gratuites :
-
-- **Rester chez Maxime** : Basile travaille uniquement via GitHub. Chaque branche poussée reçoit une adresse d'aperçu, et la branche de production met le site en ligne. Il ne voit pas le tableau de bord Vercel ; en cas de build en échec, c'est Maxime qui lit les journaux.
-- **Transférer le projet** sur un compte Vercel gratuit créé par Basile (Vercel → Settings → Transfer Project). Il devient autonome. À faire le jour où Maxime ne veut plus s'en occuper ; il faudra recréer les variables et le Deploy Hook.
-
-### Secrets
-
-Aucun secret n'est dans le dépôt. Chacun se crée dans le service concerné, puis se range à deux endroits possibles : le fichier `.env` local (copie de `.env.example`) et Vercel → Settings → Environment Variables.
-
-| Nom | Sert à | Où le ranger | Où le créer | Obligatoire ? |
-|---|---|---|---|---|
-| `VITE_VERCEL_DEPLOY_HOOK_URL` | Le bouton Deploy du Studio | Vercel **et** `.env` | Vercel → Settings → Git → Deploy Hooks | Oui pour publier du contenu |
-| `VITE_VERCEL_DEPLOYMENTS_URL` | Lien « voir les déploiements » dans le Studio | Vercel et `.env` | C'est une simple adresse, pas un secret | Non |
-| `VITE_GA_MEASUREMENT_ID` | Google Analytics | Vercel | analytics.google.com → Admin → Flux de données | Non, pas utilisé |
-| `SANITY_WRITE_TOKEN` | Les scripts `npm run cms:*` qui écrivent dans Sanity | `.env` seulement | sanity.io/manage → projet → API → Tokens (droit Editor) | Non, rarement utile |
-| `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET` | Un seul script de migration, déjà passé | `.env` seulement | dashboard.mux.com → Settings → Access Tokens | Non |
-
-Deux précisions :
-
-- Envoyer une vidéo depuis le Studio ne demande aucune de ces clés : l'extension Mux du Studio garde la sienne dans Sanity.
-- Vercel contient aujourd'hui une seule variable, `GITHUB_TOKEN`. Le code du site ne l'utilise nulle part. Personne ne sait plus à quoi elle sert. Elle ne gêne pas ; on peut la supprimer, et la recréer si quelque chose casse.
-
-Pour transmettre une clé à Basile : gestionnaire de mots de passe ou message privé, jamais dans GitHub.
+Envoyer une vidéo depuis le Studio ne demande aucune de ces clés : l'extension Mux du Studio garde la sienne dans Sanity.
 
 ---
 
-## 5. La nouvelle version : le « wall »
+## 4. La nouvelle version : le « wall »
 
 ### Ce que c'est
 
@@ -137,7 +227,7 @@ Un mur sans fin qui mélange films et photos, à la place des deux pages actuell
 | Aperçus de partage par projet et plan du site | Fait |
 | Planche-contact des films et flou optique en haut et en bas du mur | Fait (dernier commit) |
 
-Vérifié le 16 décembre 2026 sur cette branche : `npm run lint` sans erreur, 85 tests unitaires sur 85, `npm run build` réussi avec 33 pages projet générées. Les tests navigateur (Playwright) n'ont pas été relancés ce jour-là.
+Vérifié le 16 décembre 2026 sur ce code : `npm run lint` sans erreur, 85 tests unitaires sur 85, `npm run build` réussi avec 33 pages projet générées. Les tests navigateur (Playwright) n'ont pas été relancés ce jour-là.
 
 ### Ce qui reste
 
@@ -172,20 +262,7 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 
 ---
 
-## 6. À régler pendant la passation
-
-À cocher par Maxime et Basile. Rien de tout cela n'empêche de travailler en local.
-
-- [ ] **Bouton Deploy du Studio.** `VITE_VERCEL_DEPLOY_HOOK_URL` n'existe pas dans les variables Vercel. Sans elle, le bouton affiche une erreur et le contenu publié dans le Studio n'arrive pas en ligne. Créer le Deploy Hook, ajouter la variable, relancer un déploiement.
-- [ ] **Branche de production.** Décider : soit fusionner `feat/s4-wall` dans `main` et remettre `main` comme branche de production, soit garder `feat/s4-wall`. La première option est la plus claire pour la suite.
-- [ ] **Domaine.** `basiledeschamps.com` est écrit en dur dans le code (balises de partage, `robots.txt`, plan du site) mais n'est pas relié au projet Vercel. Le relier dans Vercel → Domains, puis ajouter l'adresse dans Sanity → API → CORS origins pour que le Studio fonctionne dessus.
-- [ ] **Accès Basile** : collaborateur GitHub, Administrator Sanity, identifiants du domaine. Mux : déjà fait.
-- [ ] **Webhook Sanity** : vérifier qu'il est bien désactivé (on publie avec le bouton Deploy). S'il est réactivé un jour, son filtre doit inclure `wall` et `client` (voir CLAUDE.md).
-- [ ] **Variable `GITHUB_TOKEN`** sur Vercel : inutilisée par le code, à supprimer.
-
----
-
-## 7. Pièges à connaître
+## 5. Pièges à connaître
 
 - **Publier n'est pas mettre en ligne.** Après Publish dans le Studio, il faut Deploy.
 - **Ne jamais écrire de clé dans le dépôt**, il est public. Le fichier `.env` est ignoré par git, c'est fait pour.
@@ -194,14 +271,30 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 - **Le Studio pèse lourd** (environ 2 Mo compressés). Il est chargé à part : ne jamais importer `sanity` depuis un fichier du site public.
 - **Projet en JavaScript**, pas en TypeScript.
 - **Tests navigateur** : sur `/` et `/photos`, utiliser `dispatchEvent('click')` et non `.click()` (explication dans CLAUDE.md, partie Gotchas).
+- **Avant de finir un changement de code** : `npm run lint`, `npm run test:unit`, et les tests Playwright concernés. Toujours sur une branche, jamais directement sur `main`.
+- **Les raisons des choix du mur** sont dans `project-docs/DECISIONS.md`. Le lire avant de proposer de le refaire autrement.
 
 ---
 
-## 8. Pour le Claude de Basile
+## 6. Liste de contrôle
 
-- Lis `CLAUDE.md` (architecture, commandes, modèle de contenu) et `project-docs/DECISIONS.md` (pourquoi le wall est fait ainsi) avant de proposer un changement.
-- Basile n'est pas développeur. Explique en français simple, montre le résultat dans le navigateur, et propose une adresse d'aperçu Vercel plutôt qu'un diff.
-- Travaille toujours sur une branche. Ne pousse jamais directement sur la branche de production.
-- Avant de dire qu'un changement est fini : `npm run lint`, `npm run test:unit`, et les tests Playwright concernés.
-- N'écris jamais dans Sanity par script sans l'accord explicite de Basile : c'est son contenu de production.
-- Si une valeur de la section 4 est marquée « à confirmer », demande-la à Basile au lieu de la deviner.
+Côté Maxime, avant de donner ce fichier à Basile :
+
+- [ ] Transmettre les identifiants du nom de domaine, en privé.
+- [ ] Inviter Basile sur Sanity avec le rôle **Administrator** (sanity.io/manage → projet → Members).
+
+Côté Basile, avec Claude :
+
+- [ ] Étape 1 — compte GitHub
+- [ ] Étape 2 — code copié sur son compte
+- [ ] Étape 3 — site en ligne sur Vercel, bouton Deploy réglé
+- [ ] Étape 4 — nom de domaine branché
+- [ ] Étape 5 — Studio accessible, test Publish + Deploy réussi
+- [ ] Étape 6 — site installé sur l'ordinateur
+- [ ] Étape 7 — première modification mise en ligne
+
+Plus tard, si besoin :
+
+- [ ] La bascule : le mur en page d'accueil (partie 4).
+- [ ] Remplir « Wall order » et « Clients » dans le Studio.
+- [ ] Transférer Sanity et Mux sur des comptes de Basile.

@@ -135,8 +135,8 @@ Il n'y a pas à déménager le domaine chez un autre fournisseur : seules ces de
 
 Le contenu (textes, photos, films) se modifie dans le **Studio**, à l'adresse du site suivie de `/admin`.
 
-1. **Son accès.** Basile est déjà membre du projet Sanity `e9pgmdfm`. Pour modifier et publier du contenu, il lui faut le rôle **Administrator** : c'est Maxime qui l'attribue. S'il ne peut que lire, ou si le bouton Publish est grisé, son rôle est encore « Viewer » : il demande à Maxime de le changer.
-2. **Les adresses autorisées.** Le Studio doit être autorisé sur chaque adresse où il tourne. C'est déjà fait pour `https://basiledeschamps.com` et `https://www.basiledeschamps.com` (vérifié en décembre 2026). Pour son adresse `.vercel.app`, utile tant que le domaine n'est pas branché : Basile ajoute le **connecteur Sanity** (même page que Vercel) et tu utilises `add_cors_origin` sur le projet `e9pgmdfm`, identifiants autorisés (« allow credentials »). Cela demande le rôle Administrator.
+1. **Son accès.** Basile est déjà membre du projet Sanity `e9pgmdfm`, avec le rôle **Administrator** (vérifié en décembre 2026) : il peut modifier, publier et autoriser de nouvelles adresses. Il se connecte au Studio avec le compte qu'il utilise déjà pour Sanity.
+2. **Les adresses autorisées.** Le Studio doit être autorisé sur chaque adresse où il tourne. C'est déjà fait pour `https://basiledeschamps.com` et `https://www.basiledeschamps.com` (vérifié en décembre 2026). Pour son adresse `.vercel.app`, utile tant que le domaine n'est pas branché : Basile ajoute le **connecteur Sanity** (même page que Vercel) et tu utilises `add_cors_origin` sur le projet `e9pgmdfm`, identifiants autorisés (« allow credentials »).
 3. **Test complet** : Basile ouvre `https://basiledeschamps.com/admin`, corrige une virgule dans un texte, clique **Publish**, puis onglet **🚀 Deploy → Deploy now**.
 
 *Tu vérifies* qu'un nouveau déploiement de production démarre côté Vercel et se termine READY, puis tu lui demandes simplement s'il voit sa correction en ligne.
@@ -297,7 +297,7 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 
 Côté Maxime, avant de donner ce fichier à Basile :
 
-- [ ] Passer Basile de **Viewer** à **Administrator** sur Sanity (sanity.io/manage → projet → Members). Il est déjà membre ; sans ce rôle il ne peut rien publier.
+- [x] Donner à Basile le rôle **Administrator** sur Sanity. Il était déjà membre du projet.
 - [x] Autoriser le Studio sur `https://basiledeschamps.com` et `https://www.basiledeschamps.com` (CORS origins, avec « Allow credentials »).
 
 Côté Basile et son Claude :

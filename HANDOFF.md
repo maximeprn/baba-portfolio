@@ -79,17 +79,20 @@ Aucun secret n'est nécessaire pour lancer le site et modifier le code : le cont
 
 ### Comptes
 
-Le plus sain est que Basile ait **son propre compte** sur chaque service et qu'on lui transfère le projet, plutôt que de partager des mots de passe.
-
-| Service | À quoi il sert | Compte actuel | Ce qu'il faut pour Basile |
+| Service | À quoi il sert | Qui possède le compte | Accès de Basile |
 |---|---|---|---|
-| GitHub | Le code | `maximeprn` | Être ajouté comme collaborateur, ou transfert du dépôt |
-| Vercel | Mise en ligne | Équipe `maximeprns-projects` | Transfert du projet vers son compte Vercel |
-| Sanity | Contenu + Studio | Projet `e9pgmdfm` | Rôle **Administrator** sur le projet |
-| Mux | Vidéos d'aperçu | À confirmer | Accès au compte, ou son propre compte |
-| Vimeo | Films complets | Compte de Basile (à confirmer) | Rien |
-| Google Analytics | Statistiques | Non branché à ce jour | Son identifiant de mesure `G-…` |
-| Nom de domaine | `basiledeschamps.com` | À confirmer | Accès aux réglages DNS |
+| GitHub | Le code | Maxime (`maximeprn`), dépôt public | Lire et cloner : libre. **Pousser des modifications : Maxime doit l'ajouter comme collaborateur** (Settings → Collaborators). Public ne suffit pas pour écrire. |
+| Sanity | Contenu + Studio | Maxime, projet `e9pgmdfm` | Maxime l'invite avec le rôle **Administrator** (sanity.io/manage → projet → Members) |
+| Vercel | Mise en ligne | Maxime, équipe `maximeprns-projects` | Pas indispensable : pousser sur GitHub déclenche la mise en ligne. Voir la note ci-dessous. |
+| Mux | Vidéos d'aperçu | Maxime | Basile a déjà un accès |
+| Vimeo | Films complets | Basile (à confirmer) | — |
+| Nom de domaine | `basiledeschamps.com` | — | Maxime transmet les identifiants à Basile, en privé |
+| Google Analytics | Statistiques | — | Non utilisé, rien à faire |
+
+**Note Vercel.** Inviter une deuxième personne sur un compte Vercel demande l'offre payante (Pro, facturée par membre) ; l'offre gratuite est prévue pour une seule personne. Deux solutions gratuites :
+
+- **Rester chez Maxime** : Basile travaille uniquement via GitHub. Chaque branche poussée reçoit une adresse d'aperçu, et la branche de production met le site en ligne. Il ne voit pas le tableau de bord Vercel ; en cas de build en échec, c'est Maxime qui lit les journaux.
+- **Transférer le projet** sur un compte Vercel gratuit créé par Basile (Vercel → Settings → Transfer Project). Il devient autonome. À faire le jour où Maxime ne veut plus s'en occuper ; il faudra recréer les variables et le Deploy Hook.
 
 ### Secrets
 
@@ -99,14 +102,14 @@ Aucun secret n'est dans le dépôt. Chacun se crée dans le service concerné, p
 |---|---|---|---|---|
 | `VITE_VERCEL_DEPLOY_HOOK_URL` | Le bouton Deploy du Studio | Vercel **et** `.env` | Vercel → Settings → Git → Deploy Hooks | Oui pour publier du contenu |
 | `VITE_VERCEL_DEPLOYMENTS_URL` | Lien « voir les déploiements » dans le Studio | Vercel et `.env` | C'est une simple adresse, pas un secret | Non |
-| `VITE_GA_MEASUREMENT_ID` | Google Analytics | Vercel | analytics.google.com → Admin → Flux de données | Non |
+| `VITE_GA_MEASUREMENT_ID` | Google Analytics | Vercel | analytics.google.com → Admin → Flux de données | Non, pas utilisé |
 | `SANITY_WRITE_TOKEN` | Les scripts `npm run cms:*` qui écrivent dans Sanity | `.env` seulement | sanity.io/manage → projet → API → Tokens (droit Editor) | Non, rarement utile |
 | `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET` | Un seul script de migration, déjà passé | `.env` seulement | dashboard.mux.com → Settings → Access Tokens | Non |
 
 Deux précisions :
 
 - Envoyer une vidéo depuis le Studio ne demande aucune de ces clés : l'extension Mux du Studio garde la sienne dans Sanity.
-- Vercel contient aujourd'hui une seule variable, `GITHUB_TOKEN`. Le code du site ne l'utilise nulle part. Elle est probablement supprimable, à confirmer avec Maxime.
+- Vercel contient aujourd'hui une seule variable, `GITHUB_TOKEN`. Le code du site ne l'utilise nulle part. Personne ne sait plus à quoi elle sert. Elle ne gêne pas ; on peut la supprimer, et la recréer si quelque chose casse.
 
 Pour transmettre une clé à Basile : gestionnaire de mots de passe ou message privé, jamais dans GitHub.
 
@@ -176,10 +179,9 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 - [ ] **Bouton Deploy du Studio.** `VITE_VERCEL_DEPLOY_HOOK_URL` n'existe pas dans les variables Vercel. Sans elle, le bouton affiche une erreur et le contenu publié dans le Studio n'arrive pas en ligne. Créer le Deploy Hook, ajouter la variable, relancer un déploiement.
 - [ ] **Branche de production.** Décider : soit fusionner `feat/s4-wall` dans `main` et remettre `main` comme branche de production, soit garder `feat/s4-wall`. La première option est la plus claire pour la suite.
 - [ ] **Domaine.** `basiledeschamps.com` est écrit en dur dans le code (balises de partage, `robots.txt`, plan du site) mais n'est pas relié au projet Vercel. Le relier dans Vercel → Domains, puis ajouter l'adresse dans Sanity → API → CORS origins pour que le Studio fonctionne dessus.
-- [ ] **Accès Basile** : GitHub, Vercel, Sanity (Administrator), Mux.
+- [ ] **Accès Basile** : collaborateur GitHub, Administrator Sanity, identifiants du domaine. Mux : déjà fait.
 - [ ] **Webhook Sanity** : vérifier qu'il est bien désactivé (on publie avec le bouton Deploy). S'il est réactivé un jour, son filtre doit inclure `wall` et `client` (voir CLAUDE.md).
-- [ ] **Google Analytics** : ajouter `VITE_GA_MEASUREMENT_ID` si Basile veut des statistiques.
-- [ ] **Variable `GITHUB_TOKEN`** sur Vercel : la supprimer si elle ne sert à rien.
+- [ ] **Variable `GITHUB_TOKEN`** sur Vercel : inutilisée par le code, à supprimer.
 
 ---
 

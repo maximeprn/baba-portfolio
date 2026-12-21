@@ -33,7 +33,7 @@ C'est **toi** qui exécutes la partie 1. Basile n'intervient que pour ce qu'une 
 - **Aucun mot de passe ni clé dans la conversation.** Une seule exception : l'adresse du « Deploy Hook » Vercel, qui se retrouve de toute façon dans le code public du Studio.
 - **Demande son accord avant** de modifier le DNS du domaine et avant toute modification directe de la branche `main`, une fois le site en ligne.
 - Le dépôt `maximeprn/baba-portfolio` est la source, en lecture seule. Tu n'y pousses jamais rien.
-- Une information manque (l'invitation Sanity, par exemple) ? Elle vient de **Maxime Peron**, qui a construit le site. Dis à Basile de la lui demander, ne devine pas.
+- Une information ou un accès manque (son rôle sur Sanity, par exemple) ? Cela dépend de **Maxime Peron**, qui a construit le site. Dis à Basile de le lui demander, ne devine pas.
 
 ### Tes outils
 
@@ -57,7 +57,7 @@ Les connecteurs ajoutés à son compte Claude sont disponibles dans Claude Code.
 
 Chaque étape précise ce que **Basile** fait, ce que **tu** fais, et comment **tu vérifies**.
 
-**À avoir sous la main** : ses identifiants **GoDaddy**, où son nom de domaine est enregistré (étape 5), et l'invitation Sanity envoyée par Maxime par e-mail (étape 6). Les étapes 1 à 4 n'en dépendent pas.
+**À avoir sous la main** : ses identifiants **GoDaddy**, où son nom de domaine est enregistré (étape 5), et le compte avec lequel il se connecte à Sanity (étape 6) : il est déjà membre du projet, aucune invitation à attendre. Les étapes 1 à 4 n'en dépendent pas.
 
 ### Étape 1 — Deux comptes (Basile, 10 min)
 
@@ -135,8 +135,8 @@ Il n'y a pas à déménager le domaine chez un autre fournisseur : seules ces de
 
 Le contenu (textes, photos, films) se modifie dans le **Studio**, à l'adresse du site suivie de `/admin`.
 
-1. Basile accepte l'invitation Sanity reçue par e-mail, en se connectant **avec Google**.
-2. Le Studio doit être autorisé sur chaque adresse où il tourne. Maxime a normalement déjà autorisé `https://basiledeschamps.com` et `https://www.basiledeschamps.com`. Pour l'adresse `.vercel.app`, ou si le Studio affiche une erreur d'origine non autorisée : Basile ajoute le **connecteur Sanity** (même page que Vercel) et tu utilises `add_cors_origin` sur le projet `e9pgmdfm`, identifiants autorisés (« allow credentials »). Si son rôle ne le permet pas, c'est à Maxime de le faire.
+1. **Son accès.** Basile est déjà membre du projet Sanity `e9pgmdfm`. Pour modifier et publier du contenu, il lui faut le rôle **Administrator** : c'est Maxime qui l'attribue. S'il ne peut que lire, ou si le bouton Publish est grisé, son rôle est encore « Viewer » : il demande à Maxime de le changer.
+2. **Les adresses autorisées.** Le Studio doit être autorisé sur chaque adresse où il tourne. C'est déjà fait pour `https://basiledeschamps.com` et `https://www.basiledeschamps.com` (vérifié en décembre 2026). Pour son adresse `.vercel.app`, utile tant que le domaine n'est pas branché : Basile ajoute le **connecteur Sanity** (même page que Vercel) et tu utilises `add_cors_origin` sur le projet `e9pgmdfm`, identifiants autorisés (« allow credentials »). Cela demande le rôle Administrator.
 3. **Test complet** : Basile ouvre `https://basiledeschamps.com/admin`, corrige une virgule dans un texte, clique **Publish**, puis onglet **🚀 Deploy → Deploy now**.
 
 *Tu vérifies* qu'un nouveau déploiement de production démarre côté Vercel et se termine READY, puis tu lui demandes simplement s'il voit sa correction en ligne.
@@ -297,8 +297,8 @@ Deux aides pour tester : `/wall?skipIntro=1` ouvre le mur sans l'animation d'ent
 
 Côté Maxime, avant de donner ce fichier à Basile :
 
-- [ ] Inviter Basile sur Sanity avec le rôle **Administrator** (sanity.io/manage → projet → Members).
-- [ ] Autoriser le Studio sur le futur domaine : sanity.io/manage → projet → API → CORS origins, ajouter `https://basiledeschamps.com` et `https://www.basiledeschamps.com` en cochant « Allow credentials ».
+- [ ] Passer Basile de **Viewer** à **Administrator** sur Sanity (sanity.io/manage → projet → Members). Il est déjà membre ; sans ce rôle il ne peut rien publier.
+- [x] Autoriser le Studio sur `https://basiledeschamps.com` et `https://www.basiledeschamps.com` (CORS origins, avec « Allow credentials »).
 
 Côté Basile et son Claude :
 

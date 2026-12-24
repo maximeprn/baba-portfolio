@@ -166,6 +166,8 @@ Ajoutez ensemble un vrai projet, ou une photo à un projet existant, pour dérou
 
 Ensuite Basile demande ses modifications normalement : « ajoute ce projet », « mets cette photo en premier », « rapproche les titres des vignettes sur le mur ».
 
+Avant la première modification de design, installe les skills listés dans `SKILLS.md`, à la racine du projet.
+
 ---
 
 ## 2. Comment le site est organisé
@@ -302,6 +304,7 @@ Côté Basile et son Claude :
 - [ ] Étape 5 — photos, vidéos et textes dans le projet, Sanity débranché
 - [ ] Étape 6 — nom de domaine branché
 - [ ] Étape 7 — premier projet ajouté et mis en ligne
+- [ ] Skills de design installés (`SKILLS.md`)
 
 Plus tard, si besoin :
 
